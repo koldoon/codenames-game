@@ -123,6 +123,10 @@ html, body {
 
 body {
     margin: 0;
+    // в standalone-режиме (PWA) на устройствах с «вырезом» боковые inset'ы
+    // не нулевые: держим контент в безопасной зоне (в обычном Safari inset'ы = 0)
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
     font-family: $font-body;
     font-size: 17px;
     color: #e8e6f0;

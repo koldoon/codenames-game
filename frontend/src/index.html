@@ -7,7 +7,15 @@
     <meta name="description" content="Codenames On-Line Game">
     <meta name="keywords" content="codenames, online board game, game, board game">
     <meta name="author" content="koldoon">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <!-- PWA: запуск с экрана «Домой» в standalone-режиме (без панелей Safari);
+         иконки и манифест из src/assets (копируются сборкой в dist/assets) -->
+    <link rel="manifest" href="assets/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
+    <meta name="theme-color" content="#1a1c2c">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="icon" type="image/x-icon" href="favicon.ico">
 </head>
 <body class="mat-typography">
