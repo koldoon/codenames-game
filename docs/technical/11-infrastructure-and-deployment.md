@@ -243,3 +243,40 @@ docker run -p 8095:8095 -v $(pwd)/data-volume:/svc/codenames/data codenames-game
 ```json
 { "clientsConnected": 2, "totalGamesPlayed": 163, "upTime": "59d 6h 4m 42s", "version": "39cc483-42" }
 ```
+
+### Релиз 2026-12-26: прод переведён на сборку из master
+
+Прод-контейнер пересоздан из образа, собранного из коммита `7ef91f6` (ветка master,
+запушена в origin). Фактическая процедура выкладки:
+
+1. **Сборка артефактов локально**: `npm run build` (Node 24; server: tsc +
+   `copy-node-modules` → `dist/server/node_modules`; frontend: `ng build --prod`).
+   `dist/` самодостаточен (≈26 МБ), поэтому образ собирается простым root-`dockerfile`
+   с контекстом `dist/`: `docker build -f dockerfile -t codenames:latest dist`.
+   ⚠ `dockerfile.staged` с текущим тулчейном **нерабочий**: builder `node:12` не парсит
+   TypeScript 5.2 (`Unexpected token '?'` на `npx tsc`) — builder нужно поднять до
+   node ≥ 16 (отдельная задача; рантайм `mhart/alpine-node:slim-12` при этом остаётся
+   валидным: скомпилированный код — ES2017, зависимости рантайма node-12-совместимы).
+2. **Бэкапы перед пересозданием**: старый образ etiqued как `codenames:backup-20200821`
+   (`5f6efad234aa`); data-каталог старого контейнера снят в `/tmp/codenames-old-data`
+   на shark (4 словаря + `games.json`).
+3. **Анонимный том заменён именованным** `codenames-data` (закрывает рекомендацию выше):
+   том инициализирован содержимым образа и дополнен старыми `games.json` +
+   `4-english.yaml` через одноразовый контейнер до старта основного.
+4. **Контейнер**: `docker run -d --name codenames --network host --restart always
+   -e NODE_ENV=production -e CODENAMES_HTTP_PORT=8095 -e NO_CONSOLE_COLORS=0
+   -e BUILD_NUMBER=43 -v codenames-data:/svc/codenames/data codenames:latest`
+   (entrypoint образа — `node ./server/main.js` из `/svc/codenames`; `BUILD_NUMBER`
+   в коде master не используется, оставлен для совместимости окружения).
+5. **Проверки**: `/api/stat/info` → `version: "7ef91f6"`; лог — «games.json: Restored
+   2 game(s)», словари (4 yaml) загружены из тома; index и ассеты персонажей — HTTP 200;
+   через nginx по HTTPS с SNI `codenames.koldoon.ru` — 200 и та же версия.
+   Smoke-тест образа на node 12 (эмуляция amd64 на Mac + нативно на shark) — до выкладки.
+6. **Откат** при необходимости: `docker stop codenames && docker rm codenames` (без `-v`,
+   том сохраняется), затем запуск `codenames:backup-20200821` с тем же env и
+   `-v codenames-data:/svc/codenames/data`; крайний случай — файлы из
+   `/tmp/codenames-old-data` на shark.
+
+Отличия новой прод-сборки от старой (`39cc483-42`): убран инертный mongo-код (его и в
+старом образе не было в активном пути), версия в `/api/stat/info` теперь равна git-хэшу
+без суффикса `-BUILD_NUMBER`, добавлен пиксель-редизайн фронтенда и адаптив.
