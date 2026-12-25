@@ -387,3 +387,15 @@ mat-toolbar {
         }
     }
 }
+
+// Sentinel прокрутки под трюк скрытия панели iOS Safari (см. комментарий
+// в шаблоне): только тач + ландшафт телефона, иначе нулевая высота
+.scroll-sentinel {
+    height: 0;
+}
+
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
+    .scroll-sentinel {
+        height: 120px;
+    }
+}
