@@ -12,8 +12,17 @@
 
     <div><!-- spacer --></div>
 
-    <button class="refresh" mat-icon-button (click)="onHelpClick()">
-        <span class="material-icons">help_outline</span>
+    <button class="refresh" mat-icon-button (click)="onHelpClick()" aria-label="Правила игры">
+        <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+            <g fill="#e8e6f0">
+                <rect x="5" y="1" width="2" height="2"/><rect x="7" y="1" width="2" height="2"/><rect x="9" y="1" width="2" height="2"/>
+                <rect x="3" y="3" width="2" height="2"/><rect x="11" y="3" width="2" height="2"/>
+                <rect x="11" y="5" width="2" height="2"/>
+                <rect x="7" y="7" width="2" height="2"/><rect x="9" y="7" width="2" height="2"/>
+                <rect x="7" y="9" width="2" height="2"/>
+                <rect x="7" y="13" width="2" height="2"/>
+            </g>
+        </svg>
     </button>
 
     <div class="score score-blues">
@@ -50,3 +59,24 @@
     [game]="game"
     [playerType]="playerType">
 </app-game-flow-panel>
+
+<!-- Подсказка для портретной ориентации телефона: игра рассчитана на горизонтальный экран -->
+<div class="rotate-hint" *ngIf="!rotateDismissed">
+    <svg class="rotate-phone" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">
+        <g fill="#e8e6f0">
+            <rect x="11" y="6" width="10" height="18"/>
+        </g>
+        <g fill="#14121f">
+            <rect x="12" y="8" width="8" height="13"/>
+        </g>
+        <rect x="14" y="22" width="4" height="1" fill="#e8e6f0"/>
+        <g fill="#ffd479">
+            <rect x="4" y="12" width="2" height="6"/>
+            <rect x="6" y="18" width="2" height="2"/>
+            <rect x="26" y="12" width="2" height="6"/>
+            <rect x="24" y="18" width="2" height="2"/>
+        </g>
+    </svg>
+    <p class="rotate-text">Поверни телефон горизонтально,<br>чтобы играть</p>
+    <button mat-button (click)="rotateDismissed = true">Всё равно играть</button>
+</div>

@@ -4,7 +4,7 @@
 // Plus imports for other components in your app.
 
 // Include the common styles for Angular Material. We include this here so that you only
-// have to load a single css file for Angular Material in your app.
+// have to load a single css file for Angular components in your app.
 // Be sure that you only ever include this mixin once!
 @include mat-core();
 
@@ -25,26 +25,321 @@ $frontend-theme: mat-light-theme($frontend-primary, $frontend-accent, $frontend-
 // that you are using.
 @include angular-material-theme($frontend-theme);
 
+// ============================================================================
+// PIXEL ART THEME
+// Пиксельное оформление поверх Material-базы. Палитра и шрифты — здесь же;
+// в компонентах цвета дублируются hex-значения (см. комментарии).
+// Ассеты персонажей: frontend/src/assets/characters/ (см. frontend/ASSETS-SPEC.md)
+// ============================================================================
+
+// ---------------------------------------------------------------------------
+// Шрифты (self-hosted, subset cyrillic+latin)
+// Press Start 2P — заголовки/кнопки (кириллица полная, проверено fontTools);
+// Play — основной текст и слова на карточках (выбран по итогам сравнения на
+// стенде frontend/tools/font-test.html; кириллица 96/96, веса 400/700).
+// История выбора: Pixelify Sans — бракованный кириллический subset у Google
+// (не хватало О, П и др.); Handjet — полный, но слишком узкий (condensed).
+// ---------------------------------------------------------------------------
+
+@font-face {
+    font-family: 'Press Start 2P';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/assets/fonts/pixel/press-start-2p-cyrillic.woff2') format('woff2');
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+    font-family: 'Press Start 2P';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/assets/fonts/pixel/press-start-2p-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Play';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/assets/fonts/pixel/play-400-cyrillic.woff2') format('woff2');
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+    font-family: 'Play';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/assets/fonts/pixel/play-400-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Play';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('/assets/fonts/pixel/play-700-cyrillic.woff2') format('woff2');
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+    font-family: 'Play';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('/assets/fonts/pixel/play-700-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+$font-pixel: 'Press Start 2P', monospace;   // заголовки, кнопки, лейблы
+$font-body: 'Play', 'Press Start 2P', monospace; // основной текст, слова на карточках
+
+// ---------------------------------------------------------------------------
+// Палитра (hex дублируются в SCSS компонентов)
+// ---------------------------------------------------------------------------
+// $px-ink:      #14121f  — контуры, рамки, «чернила»
+// $px-bg:       #1a1c2c  — фон приложения
+// $px-panel:    #262b45  — тёмные панели (карточки страниц, тулбар)
+// $px-panel-2:  #333a5c  — светлее панель (вложенные блоки)
+// $px-text:     #e8e6f0  — основной светлый текст
+// $px-muted:    #9aa0b4  — приглушённый текст
+// $px-gold:     #ffd479  — акцент «Центр» / ссылки
+// $px-red:      #e05656  — команда красных
+// $px-blue:     #5b9bd5  — команда синих
+// $px-neutral:  #ffe0b2  — нейтральная карточка
+// $px-assassin: #2d2828  — убийца
+// $px-parchment:#e8dcc0  — рубашка/скрытая карточка
+
 html, body {
     height: 100%;
-    background-color: #0d5aa7;
 }
 
 body {
     margin: 0;
-    font-family: Roboto, "Helvetica Neue", sans-serif;
+    font-family: $font-body;
+    font-size: 17px;
+    color: #e8e6f0;
+    background-color: #1a1c2c;
+    // едва заметная пиксельная «шахматка»
+    background-image:
+            linear-gradient(45deg, #1c1e30 25%, transparent 25%, transparent 75%, #1c1e30 75%),
+            linear-gradient(45deg, #1c1e30 25%, transparent 25%, transparent 75%, #1c1e30 75%);
+    background-size: 8px 8px;
+    background-position: 0 0, 4px 4px;
 }
 
 * {
     box-sizing: border-box;
 }
 
+// все картинки — без сглаживания (пиксель-арт)
+img {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+}
+
+a {
+    color: #ffd479;
+}
+
+::selection {
+    background: #ffd479;
+    color: #14121f;
+}
+
+// пиксельные скроллбары (webkit)
+::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+}
+
+::-webkit-scrollbar-track {
+    background: #1a1c2c;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #333a5c;
+    border: 3px solid #1a1c2c;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #4a5480;
+}
+
+// ---------------------------------------------------------------------------
+// Типографика: пиксельные заголовки, читаемый пиксельный текст
+// ---------------------------------------------------------------------------
+
+.mat-typography {
+    font-family: $font-body;
+}
+
+h1, h2, h3, h4, h5, h6,
+.mat-h1, .mat-h2, .mat-h3, .mat-h4, .mat-h5, .mat-h6,
+.mat-display-1, .mat-display-2, .mat-display-3, .mat-display-4 {
+    font-family: $font-pixel;
+}
+
+.mat-h3 {
+    font-size: 12px;
+    line-height: 1.9;
+    letter-spacing: 0.5px;
+}
+
+.mat-display-3 {
+    font-size: 28px;
+}
+
+p {
+    font-family: $font-body;
+}
+
 .b {
-    font-weight: 500;
+    font-weight: 700;
 }
 
 .flex-grow-1 {
     flex-grow: 1;
+}
+
+// ---------------------------------------------------------------------------
+// Панели (mat-card как «игровое окно»)
+// ---------------------------------------------------------------------------
+
+.mat-card {
+    background: #262b45;
+    border: 3px solid #14121f;
+    border-radius: 0;
+    box-shadow: 0 6px 0 rgba(0, 0, 0, 0.4);
+    color: #e8e6f0;
+    margin-top: 0; // переопределяем дефолтный margin Material
+}
+
+.mat-card-title {
+    font-family: $font-pixel;
+    font-size: 14px;
+    line-height: 1.8;
+    text-transform: uppercase;
+}
+
+.mat-card-subtitle {
+    font-family: $font-body;
+    font-size: 16px;
+    color: #9aa0b4;
+}
+
+.mat-card-content,
+.mat-card-actions {
+    font-family: $font-body;
+}
+
+.mat-card .mat-button,
+.mat-card .mat-stroked-button {
+    color: #e8e6f0;
+}
+
+// ---------------------------------------------------------------------------
+// Кнопки
+// ---------------------------------------------------------------------------
+
+.mat-button, .mat-raised-button, .mat-flat-button, .mat-stroked-button, .mat-icon-button {
+    font-family: $font-pixel;
+    border-radius: 0;
+    text-transform: uppercase;
+}
+
+.mat-raised-button, .mat-flat-button {
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+    transition: transform 0.08s steps(1), box-shadow 0.08s steps(1);
+
+    &:active {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+    }
+}
+
+.mat-button {
+    font-size: 10px;
+}
+
+// ---------------------------------------------------------------------------
+// Тулбар, snackbar, dialog, прогресс, поля ввода
+// ---------------------------------------------------------------------------
+
+// ВАЖНО: светлая тема Material эмитит `.mat-toolbar{background:#f5f5f5}`
+// (селектор класса, специфичность 0-1-0) — простой элементный селектор
+// `mat-toolbar` (0-0-1) его проигрывает, поэтому Used двойной класс (0-2-0)
+mat-toolbar.mat-toolbar {
+    background: #20243a;
+    color: #e8e6f0;
+    border-bottom: 4px solid #14121f;
+    font-family: $font-body;
+}
+
+.mat-snack-bar-container {
+    white-space: pre-wrap;
+    background: #262b45;
+    color: #e8e6f0;
+    border: 3px solid #14121f;
+    border-radius: 0;
+    box-shadow: 0 6px 0 rgba(0, 0, 0, 0.4);
+    font-family: $font-pixel;
+    font-size: 10px;
+    line-height: 1.9;
+}
+
+.mat-snack-bar-action {
+    color: #ffd479;
+    font-family: $font-pixel;
+}
+
+.mat-dialog-container {
+    background: #262b45;
+    border: 3px solid #14121f;
+    border-radius: 0;
+    box-shadow: 0 8px 0 rgba(0, 0, 0, 0.45);
+    color: #e8e6f0;
+    font-family: $font-body;
+}
+
+.mat-dialog-title {
+    font-family: $font-pixel;
+    font-size: 13px;
+}
+
+.mat-progress-bar {
+    border-radius: 0;
+
+    .mat-progress-bar-buffer {
+        border-radius: 0;
+    }
+}
+
+.mat-form-field {
+    font-family: $font-body;
+}
+
+.mat-form-field-label,
+.mat-input-element {
+    font-family: $font-body;
+}
+
+.mat-form-field-underline {
+    border-radius: 0;
+}
+
+// fix for min-width of matInput (it can not be less than 180px)
+.mat-form-field-infix {
+    width: unset !important;
 }
 
 // material icons inside mat-icon-button vertical alignment fix
@@ -60,11 +355,26 @@ body {
     }
 }
 
-// fix for min-with of matInput (it can not be less than 180px)
-.mat-form-field-infix {
-    width: unset !important;
+// пиксельные иконки-картинки внутри кнопок
+.px-icon {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    image-rendering: pixelated;
+    vertical-align: middle;
 }
 
-.mat-snack-bar-container {
-    white-space: pre-wrap;
+// ---------------------------------------------------------------------------
+// Мелкие экраны
+// ---------------------------------------------------------------------------
+
+@media (max-width: 520px) {
+    body {
+        font-size: 16px;
+    }
+
+    .mat-snack-bar-container {
+        font-size: 9px;
+        line-height: 1.8;
+    }
 }

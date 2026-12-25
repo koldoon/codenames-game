@@ -1,19 +1,21 @@
 .container {
     min-height: 100vh;
-    background-color: #e9e9e9;
+    background-color: transparent;
     padding: 2rem;
+    color: #e8e6f0;
 }
 
 .oops {
     margin-bottom: 2rem;
     display: flex;
     align-items: center;
-    opacity: 0.5;
+    opacity: 0.75;
 
-    mat-icon {
-        height: 3.5rem;
-        width: 5rem;
-        font-size: 3.5rem;
+    .oops-face {
+        width: 4rem;
+        height: 4rem;
+        image-rendering: pixelated;
+        margin-right: 1rem;
     }
 
     .oops-text {
@@ -24,4 +26,5 @@
 
 .message {
     padding-left: 0.5rem;
+    color: #c9c6d9;
 }

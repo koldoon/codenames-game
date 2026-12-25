@@ -2,7 +2,13 @@
     min-height: 100vh;
     display: flex;
     align-items: center;
-    padding: 1rem;
+    padding: 2rem;
+}
+
+@media (max-width: 520px) {
+    :host {
+        padding: 1rem;
+    }
 }
 
 mat-card {
@@ -18,14 +24,20 @@ mat-card {
         margin-top: 1rem;
 
         .dictionary {
-            background-color: #f2f2f2;
-            padding: 1rem 1rem;
-            margin: 0.5rem -1rem;
+            background-color: #333a5c;
+            border: 2px solid #14121f;
+            // вложенные панели не должны слипаться: заметный зазор + отступы внутри
+            padding: 1.1rem 1.2rem;
+            margin: 1rem 0;
 
             > button {
                 //width: 8rem;
                 margin-left: 0;
                 margin-bottom: 0.8rem;
+            }
+
+            > p {
+                color: #c9c6d9;
             }
 
             > p:last-child {

@@ -48,6 +48,9 @@ export class PageBoardComponent implements OnInit, OnDestroy, AfterViewInit {
     playerType = PlayerType.Regular;
     destroy$ = new Subject();
 
+    /** Подсказка «поверни телефон» в портретной ориентации dismiss-ится юзером */
+    rotateDismissed = false;
+
     ngOnInit(): void {
         this.activatedRoute.paramMap
             .subscribe(value => {
@@ -117,7 +120,10 @@ export class PageBoardComponent implements OnInit, OnDestroy, AfterViewInit {
         if (!this.boardView || !this.boardView.nativeElement)
             return;
 
-        this.cardFontSize = (this.boardView.nativeElement.offsetWidth - 16 * 2 - 8 * 4) / 5 * 0.1;
+        // Размер слова подстраивается под ширину доски, но не опускается
+        // ниже читаемого минимума и не разрастается на больших экранах
+        const computed = (this.boardView.nativeElement.offsetWidth - 16 * 2 - 8 * 4) / 5 * 0.1;
+        this.cardFontSize = Math.min(26, Math.max(10, computed));
         this.cd.detectChanges();
     }
 

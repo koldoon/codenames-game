@@ -1,21 +1,27 @@
 .container {
-    background-color: #f3f3f3;
-    border-radius: 0.2rem;
+    background-color: #333a5c;
+    border: 2px solid #14121f;
+    border-radius: 0;
     margin-right: 0.4rem;
     margin-bottom: 0.4rem;
     text-transform: uppercase;
-    padding: 0.1rem 0.5rem;
+    padding: 0.2rem 0.45rem;
     overflow: hidden;
-    //text-shadow: 0.2px 0.3px 0.9px #464646;
+
+    font-family: 'Press Start 2P', monospace;
+    font-size: 9px;
+    line-height: 1.6;
 }
 
+// Вертикальные паддинги ячеек шифровки = паддингам обычной плашки слова,
+// чтобы высота чипов в ленте была одинаковой (было 0.1rem против 0.2rem)
 .code-word {
     display: grid;
     grid-template-columns: auto auto;
     padding: 0 0;
 
     > div {
-        padding: 0.1rem 0.5rem;
+        padding: 0.2rem 0.5rem;
     }
 
     .match-count {
@@ -23,40 +29,39 @@
         color: white;
         font-weight: 500;
         text-align: center;
-        padding: 0.1rem 0;
+        padding: 0.2rem 0;
     }
 }
 
 .side-red {
-    background-color: #e57373;
+    background-color: #e05656;
     color: white;
 
     .match-count {
-        background-color: #ca6760;
+        background-color: #a83a3a;
     }
 }
 
 .side-blue {
-    background-color: #64b5f6;
+    background-color: #5b9bd5;
     color: white;
 
     .match-count {
-        background-color: #6b96d1;
+        background-color: #3d6ea3;
     }
 }
 
 .side-neutral {
     background-color: #ffe0b2;
-    //color: white;
-    color: #8b6b61;
-    text-shadow: none;
+    color: #6b5442;
 
     .match-count {
-        background-color: #c1c1c1;
+        background-color: #b8a37e;
+        color: white;
     }
 }
 
 .side-assassin {
     background-color: #2d2828;
-    color: #ffffff;
+    color: #ff6b6b;
 }

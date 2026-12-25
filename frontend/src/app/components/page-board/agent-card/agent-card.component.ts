@@ -19,4 +19,21 @@ export class AgentCardComponent {
     NEUTRAL = Side.NEUTRAL;
     BLACK = Side.ASSASSIN;
     UNKNOWN = Side.UNKNOWN;
+
+    /**
+     * Пиксельные персонажи для раскрытых карточек (ассеты: src/assets/characters/,
+     * спецификация — frontend/ASSETS-SPEC.md).
+     * Картинка стороны видна только когда сторона известна: капитану — сразу,
+     * обычному игроку — после раскрытия (сервер скрывает сторону до uncover).
+     */
+    private static readonly CHARACTERS: { [side: number]: string } = {
+        [Side.RED]: 'assets/characters/agent-red.png',
+        [Side.BLUE]: 'assets/characters/agent-blue.png',
+        [Side.ASSASSIN]: 'assets/characters/agent-assassin.png',
+        [Side.NEUTRAL]: 'assets/characters/agent-neutral.png',
+    };
+
+    get characterSrc(): string | null {
+        return AgentCardComponent.CHARACTERS[this.side] ?? null;
+    }
 }

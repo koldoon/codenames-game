@@ -1,71 +1,124 @@
-@import 'node_modules/@angular/material/theming';
+// Pixel-art карточка агента.
+// Палитра (см. frontend/src/styles.scss):
+// ink #14121f | unknown #e8dcc0 | red #e05656 | blue #5b9bd5 |
+// neutral #ffe0b2 | assassin #2d2828
 
 mat-card.agent {
     border-radius: 2px;
+    border: 3px solid #14121f;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
     height: 100%;
     width: 100%;
 
-    transition: all 0.3s cubic-bezier(.25, .8, .25, 1);;
-    cursor: pointer;
-
     display: flex;
+    flex-direction: column;
     align-items: center;
-    padding: 0.5rem;
+    padding: 0.25rem 0.2rem 0.1rem;
     overflow: hidden;
 
+    cursor: pointer;
     user-select: none;
 
+    // «пиксельный» переход без плавности
+    transition: transform 0.1s steps(2), box-shadow 0.1s steps(2), opacity 0.3s, filter 0.3s;
+
+    // Картинка занимает всю свободную высоту и СЖИМАЕТЯ при нехватке места
+    // (min-height: 0 + object-fit), чтобы слово внизу никогда не обрезалось.
+    .agent-character,
+    .agent-back-emblem {
+        flex: 1 1 auto;
+        min-height: 0;
+        width: auto;
+        max-width: 86%;
+        object-fit: contain;
+        image-rendering: pixelated;
+        pointer-events: none;
+    }
+
+    .agent-character {
+        filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.4));
+    }
+
+    .agent-back-emblem {
+        opacity: 0.45;
+    }
+
     .agent-name {
+        flex: 0 0 auto;          // слово всегда держит свою высоту
         width: 100%;
         text-align: center;
         text-transform: uppercase;
         opacity: 0;
         transition: opacity 500ms ease-out;
 
+        font-family: 'Play', sans-serif;
+        font-weight: 700;
+        line-height: 1.15;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+
         &.show-name {
             opacity: 1;
         }
     }
 
-    // --- Agent Card Options ---
+    // --- Состояния/стороны ---
+
+    &.agent-unknown {
+        background-color: #e8dcc0;
+        color: #3a3226;
+        // лёгкая «бумажная» клетка
+        background-image:
+                linear-gradient(45deg, rgba(20, 18, 31, 0.05) 25%, transparent 25%, transparent 75%, rgba(20, 18, 31, 0.05) 75%),
+                linear-gradient(45deg, rgba(20, 18, 31, 0.05) 25%, transparent 25%, transparent 75%, rgba(20, 18, 31, 0.05) 75%);
+        background-size: 8px 8px;
+        background-position: 0 0, 4px 4px;
+
+        .agent-name {
+            text-shadow: none;
+        }
+    }
 
     &.agent-blue {
-        background-color: #64b5f6;
+        background-color: #5b9bd5;
+        color: #ffffff;
     }
 
     &.agent-red {
-        background-color: #e57373;
+        background-color: #e05656;
+        color: #ffffff;
     }
 
     &.agent-neutral {
         background-color: #ffe0b2;
-        color: #362620;
+        color: #6b5442;
+
+        .agent-name {
+            text-shadow: none;
+        }
     }
 
     &.agent-black {
         background-color: #2d2828;
         color: #ffffff;
+    }
 
-        &.uncovered {
-            color: #6e6e6e;
+    // hover-приподнимание только на устройствах с настоящим hover
+    // (на тач-экранах :hover «залипает» после тапа)
+    @media (hover: hover) {
+        &.hover-effect {
+            &:hover {
+                transform: translateY(-3px);
+                box-shadow: 0 7px 0 rgba(0, 0, 0, 0.45);
+            }
         }
     }
 
-    &.agent-unknown {
-        background-color: #f8f8f8;
-        color: #1b1b1b;
-    }
-
-    &.hover-effect {
-        &:hover {
-            @include mat-elevation(4);
-            transform: translateY(-0.2rem);
-        }
-    }
-
+    // использованные карточки у капитана: приглушить и обесцветить
     &.agent-uncovered {
-        @include mat-elevation(0);
-        opacity: 0.2;
+        opacity: 0.35;
+        filter: grayscale(0.75);
     }
-
 }

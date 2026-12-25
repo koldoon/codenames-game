@@ -7,12 +7,20 @@
         'agent-blue': side == BLUE,
         'agent-red': side == RED,
         'agent-black': side == BLACK,
-        'agent-neutral':side == NEUTRAL
+        'agent-neutral': side == NEUTRAL
     }">
 
+    <!-- Персонаж стороны: только когда сторона известна -->
+    <img class="agent-character" *ngIf="characterSrc"
+         [src]="characterSrc" [alt]="name" draggable="false">
+
+    <!-- Рубашка карточки: сторона неизвестна -->
+    <img class="agent-back-emblem" *ngIf="!characterSrc"
+         src="assets/characters/card-back.png" alt="" draggable="false">
+
     <div class="agent-name"
-        [class.show-name]="fontSize"
-        [style.font-size.px]="fontSize">
+         [class.show-name]="fontSize"
+         [style.font-size.px]="fontSize">
 
         {{name}}
     </div>

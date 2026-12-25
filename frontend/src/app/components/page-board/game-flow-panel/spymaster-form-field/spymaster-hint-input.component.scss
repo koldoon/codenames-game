@@ -1,17 +1,42 @@
+// Цвета поля: светлая тема Material даёт .mat-form-field тёмный текст
+// (почти чёрный) — на тёмной панели нечитаем. Здесь всё переведено
+// на светлую палитру; компоненты-обёртки не используются (ViewEncapsulation.None),
+// селекторы scope'ятся классом .hint-input.
 .hint-input {
     display: block;
     width: 100%;
+
+    .mat-form-field-label {
+        font-family: 'Play', sans-serif;
+        font-size: 15px;
+        color: #9aa0b4;              // неактивный лейбл — приглушённо-светлый
+    }
+
+    .mat-input-element {
+        color: #e8e6f0;              // текст шифровки — светлый
+        caret-color: #ffd479;        // каретка — золотая
+    }
+
+    .mat-form-field-underline {
+        height: 3px;
+        background-color: rgba(232, 230, 240, 0.35); // неактивная линия видна на тёмном
+    }
+
+    .mat-form-field-ripple {
+        background-color: #ffd479;   // фокус-полоса
+    }
 }
 
+// Фокус-цвета по стороне хода — слегка осветлены для тёмного фона
 .form-field-blue {
     &.mat-focused {
         .mat-form-field-label {
-            color: #5185cb;
+            color: #7fb2e5;
         }
 
         .mat-form-field-underline {
             span {
-                background-color: #6197d4;
+                background-color: #7fb2e5;
             }
         }
     }
@@ -20,12 +45,12 @@
 .form-field-red {
     &.mat-focused {
         .mat-form-field-label {
-            color: #c55450;
+            color: #e58585;
         }
 
         .mat-form-field-underline {
             span {
-                background-color: #cd5b5f;
+                background-color: #e58585;
             }
         }
     }

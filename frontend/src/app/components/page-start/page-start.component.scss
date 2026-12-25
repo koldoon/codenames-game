@@ -2,7 +2,13 @@
     min-height: 100vh;
     display: flex;
     align-items: center;
-    padding: 1rem;
+    padding: 2rem;
+}
+
+@media (max-width: 520px) {
+    :host {
+        padding: 1rem;
+    }
 }
 
 mat-card {
@@ -10,9 +16,24 @@ mat-card {
     max-width: 25rem;
     margin: 0 auto;
 
+    .pixel-logo {
+        display: flex;
+        justify-content: center;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+
+        img {
+            width: 56px;
+            height: 56px;
+            image-rendering: pixelated;
+            filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.4));
+        }
+    }
+
     > mat-card-title {
         text-transform: uppercase;
         margin-bottom: 1rem;
+        text-align: center;
     }
 
     > button {
@@ -25,7 +46,7 @@ mat-card {
         bottom: 0;
         left: 0;
         right: 0;
-        border-radius: 4px;
+        border-radius: 0;
     }
 
     .mat-error {
@@ -34,12 +55,13 @@ mat-card {
 }
 
 .credentials {
-    opacity: 0.2;
+    opacity: 0.55;
     position: absolute;
     bottom: 0;
     right: 0;
     left: 0;
     text-align: right;
     padding: 0.2rem 0.5rem;
-    color: white;
+    color: #9aa0b4;
+    font-size: 14px;
 }
