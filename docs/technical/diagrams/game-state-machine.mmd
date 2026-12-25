@@ -1,0 +1,34 @@
+%% Состояния игры (GameModel.isFinished) и хода (GameMove)
+%% Источник: server/src/model/game_model.ts (init/commitHint/uncoverAgent)
+stateDiagram-v2
+    state "Создана (до init)" as Created
+    state "Ожидание первой шифровки\nmove.isInited=false\nраскрытие запрещено (400)" as WaitingHint
+    state "Ход активен\nmove.isInited=true, !move.isFinished\ncount карточек доступно" as MoveActive
+    state "Ход завершён\nmove.isFinished=true\n(чужая сторона или count=0)" as MoveDone
+    state "Игра завершена\nisFinished=true\nвсе операции → 400" as Finished
+
+    [*] --> Created: createNewGame()
+    Created --> WaitingHint: init(25 слов, sides, firstMove)
+
+    WaitingHint --> MoveActive: commitHint() (первая шифровка, сторона = firstMove)
+    MoveActive --> MoveActive: uncover (своя сторона, count>0)
+    MoveActive --> MoveDone: uncover чужой/NEUTRAL/ASSASSIN\nили count достиг 0
+    MoveDone --> MoveActive: commitHint() (чередование стороны)
+    MoveActive --> MoveActive: commitHint() (перерыв хода\nбез раскрытия — не запрещено)
+
+    MoveActive --> Finished: redLeft=0 ИЛИ blueLeft=0\nИЛИ раскрыт ASSASSIN
+    MoveDone --> Finished: (условия проверяются\nв uncoverAgent)
+
+    Finished --> [*]: cleanup через 1ч неактивности\nили снимок в games.json
+
+    note right of Finished
+        sideWinner:
+        - ASSASSIN → противоположная move.side
+        - иначе → move.side (чей ход)
+        totalGamesPlayed++ (в uncoverAgent)
+    end note
+
+    note right of MoveActive
+        count = matchCount+1 (или 25 при "0")
+        lastModified обновляется ТОЛЬКО здесь
+    end note

@@ -1,0 +1,46 @@
+%% ER-диаграмма сущностей в памяти (БД нет)
+%% Источник: server/src/model/*.ts, games_service.ts (games.json)
+erDiagram
+    GAME ||--o{ AGENT : "board (ровно 25)"
+    GAME ||--|| GAME_MOVE : "move (текущий ход)"
+    GAME ||--o{ GAME_EVENT : "events (лог, без лимита)"
+    GAME ||--o| GAME : "rootGame / lastGame (цепочка)"
+    DICTIONARY ||--o{ GAME : "getRandomWords(25)"
+
+    GAME {
+        string id PK "generateId(8), 58-символьный алфавит, Math.random"
+        int boardSize "= 25, readonly"
+        date lastModified "обновляется только в uncoverAgent"
+        int redLeft "старт 8, +1 стартовавшей стороне"
+        int blueLeft "старт 8, +1 стартовавшей стороне"
+        bool isFinished "завершена ли игра"
+        int gameInChain "1 у корня, +1 на каждое звено"
+        string rootGame "id корня цепочки (в games.json)"
+        string lastGame "id последней игры (в games.json)"
+    }
+    AGENT {
+        int index "0..24, позиция на доске"
+        string name "слово из словаря"
+        int side "0 UNKNOWN / 1 RED / 2 BLUE / 3 ASSASSIN / 4 NEUTRAL"
+        bool uncovered "раскрыт ли (Regular в REST не получает это поле)"
+    }
+    GAME_MOVE {
+        string hint "слово-шифровка"
+        int count "matchCount+1, или 25 при matchCount=0"
+        int side "1 RED / 2 BLUE — чей ход"
+        bool isFinished "ход исчерпан"
+        bool isInited "была ли шифровка"
+    }
+    GAME_EVENT {
+        int kind "0 AgentUncovered / 1 SpymasterHint / 2 GameFinished"
+        int index "AgentUncovered: позиция"
+        int side "сторона агента / шифровки / победитель"
+        string hint "SpymasterHint: слово"
+        int count "SpymasterHint: исходное число"
+    }
+    DICTIONARY {
+        string name "из YAML name"
+        string description "из YAML description"
+        bool warning "из YAML warn (только 3-adult)"
+        string_array dictionary "уникальные слова (Set)"
+    }

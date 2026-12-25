@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codenames — подбор пиксельного шрифта</title>
+
+<!-- Кандидаты с Google Fonts (кириллица проверена fontTools) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Russo+One&family=Tektur:wght@400..900&family=Play:wght@400;700&family=Rubik:wght@400..700&family=Rubik+Mono+One&display=swap" rel="stylesheet">
+
+<style>
+/* Текущие self-hosted шрифты приложения (раздаются сервером из /assets/fonts/pixel/) */
+@font-face { font-family: 'Press Start 2P'; font-weight: 400; font-display: swap;
+  src: url('/assets/fonts/pixel/press-start-2p-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Press Start 2P'; font-weight: 400; font-display: swap;
+  src: url('/assets/fonts/pixel/press-start-2p-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+<!-- Handjet удалён из приложения (выбран Play); панель ниже — для справки, в fallback-шрифте -->
+@font-face { font-family: 'Play'; font-weight: 400; font-display: swap;
+  src: url('/assets/fonts/pixel/play-400-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Play'; font-weight: 400; font-display: swap;
+  src: url('/assets/fonts/pixel/play-400-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Play'; font-weight: 700; font-display: swap;
+  src: url('/assets/fonts/pixel/play-700-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Play'; font-weight: 700; font-display: swap;
+  src: url('/assets/fonts/pixel/play-700-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+:root {
+  --ink: #14121f; --bg: #1a1c2c; --panel: #262b45; --panel2: #333a5c;
+  --text: #e8e6f0; --muted: #9aa0b4; --gold: #ffd479;
+  --red: #e05656; --blue: #5b9bd5; --neutral: #ffe0b2; --assassin: #2d2828; --parchment: #e8dcc0;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 2rem 1rem 4rem; color: var(--text); background-color: var(--bg);
+  background-image: linear-gradient(45deg, #1c1e30 25%, transparent 25%, transparent 75%, #1c1e30 75%),
+                    linear-gradient(45deg, #1c1e30 25%, transparent 25%, transparent 75%, #1c1e30 75%);
+  background-size: 8px 8px; background-position: 0 0, 4px 4px;
+  font-family: 'Handjet', monospace; font-size: 17px;
+}
+.wrap { max-width: 1000px; margin: 0 auto; }
+h1 { font-family: 'Press Start 2P', monospace; font-size: 18px; line-height: 1.8; color: var(--gold); }
+.intro { background: var(--panel); border: 3px solid var(--ink); box-shadow: 0 6px 0 rgba(0,0,0,.4);
+  padding: 1.2rem 1.4rem; margin-bottom: 2rem; }
+.intro code { background: var(--ink); color: var(--gold); padding: 0 .35rem; }
+.panel { background: var(--panel); border: 3px solid var(--ink); box-shadow: 0 6px 0 rgba(0,0,0,.4);
+  padding: 1.4rem; margin-bottom: 2rem; }
+.font-name { font-family: 'Press Start 2P', monospace; font-size: 13px; color: var(--gold);
+  display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-bottom: .3rem; }
+.font-note { color: var(--muted); font-size: 15px; margin-bottom: 1rem; }
+.sample { background: var(--panel2); border: 2px solid var(--ink); padding: .8rem 1rem; margin-bottom: .9rem; }
+.sample .tag { display: block; font-size: 12px; color: var(--muted); margin-bottom: .4rem;
+  font-family: 'Press Start 2P', monospace; letter-spacing: .5px; }
+.pangram { font-size: 22px; line-height: 1.4; }
+.alphabet { font-size: 18px; line-height: 1.6; word-break: break-all; }
+.ui-strings { font-size: 17px; line-height: 1.9; }
+.sizes div { line-height: 1.5; }
+.weights div { line-height: 1.5; margin-bottom: .2rem; }
+
+/* мокап карточек как в игре */
+.cards { display: flex; gap: .6rem; flex-wrap: wrap; }
+.card { width: 128px; height: 112px; border: 3px solid var(--ink); box-shadow: 0 4px 0 rgba(0,0,0,.45);
+  display: flex; align-items: center; justify-content: center; text-align: center; padding: .3rem;
+  text-transform: uppercase; font-size: 19px; font-weight: 600; line-height: 1.15;
+  white-space: normal; overflow: hidden; }
+.card.unknown { background: var(--parchment); color: #3a3226; }
+.card.red { background: var(--red); color: #fff; }
+.card.blue { background: var(--blue); color: #fff; }
+.card.assassin { background: var(--assassin); color: #fff; }
+
+/* мокап панели «Вести из Центра» */
+.mock-log { background: #20243a; border: 4px solid var(--ink); padding: .9rem 1rem; }
+.mock-log .head { color: var(--gold); font-size: 13px; letter-spacing: .5px; margin-bottom: .6rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .5rem; }
+.chip { border: 2px solid var(--ink); padding: .15rem .5rem; font-size: 13px; text-transform: uppercase; }
+.chip.red { background: var(--red); color: #fff; } .chip.blue { background: var(--blue); color: #fff; }
+.chip.neutral { background: var(--neutral); color: #6b5442; }
+.mock-log p { margin: .3rem 0 0; color: #c9c6d9; font-size: 16px; }
+.btn-demo { display: inline-block; background: #3f51b5; color: #fff; border: 2px solid var(--ink);
+  box-shadow: 0 4px 0 rgba(0,0,0,.45); padding: .55rem .9rem; font-size: 11px; text-transform: uppercase;
+  margin-right: .6rem; margin-top: .3rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Подбор шрифта для Codenames</h1>
+
+  <div class="intro">
+    <p><b>Задача:</b> выбрать шрифт для <b>текста и слов на карточках</b> (сейчас стоит Handjet — слишком узкий/condensed).
+       Заголовки и кнопки остаются на <b>Press Start 2P</b> (внизу пример, как эталон).</p>
+    <p>Для каждого шрифта: панджема-«Съешь ещё этих мягких французских булок», полный алфавит с Ё и пунктуацией
+       «»–—…№, реальные строки UI, <b>мокап карточек</b> (19px, как на доске), мокап панели журнала и кнопка.</p>
+    <p>Когда выберешь — скажи название (можно два: один для текста, один для крупных заголовков-панелей).
+       Если у шрифта есть начертания (weights), укажи какое (например «Tektur 600»).</p>
+    <p style="color:var(--muted)">Примечание: у Russo One / Rubik Mono One / DotGothic16 нет пары редких глифов
+       (Ѐ Ѝ Ұ ұ, І/Ї/Є/Ґ) — для этого интерфейса (русский) это не критично.</p>
+  </div>
+
+  <!-- ============ Handjet (текущий) ============ -->
+  <div class="panel" style="font-family:'Handjet',monospace">
+    <div class="font-name">Handjet <span style="color:var(--muted);font-size:11px">— Текущий (основной текст). Весa 400–900</span></div>
+    <div class="font-note">Пиксельный, вариативный. Ниже — 400 / 600 / 900.</div>
+    <div class="sample weights"><span class="tag">Веса</span>
+      <div style="font-weight:400">Съешь ещё этих мягких французских булок, да выпей чаю (400)</div>
+      <div style="font-weight:600">Съешь ещё этих мягких французских булок, да выпей чаю (600)</div>
+      <div style="font-weight:900">Съешь ещё этих мягких французских булок, да выпей чаю (900)</div>
+    </div>
+    <div class="sample"><span class="tag">Алфавит</span><span class="alphabet">АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ абвгдеёжзийклмнопрстуфхцчшщъыьэюя 0123456789 «кавычки» – — … № ?! ,.</span></div>
+    <div class="sample"><span class="tag">Карточки (19px)</span>
+      <div class="cards">
+        <div class="card unknown">борт</div><div class="card red">война</div>
+        <div class="card blue">взгляд</div><div class="card unknown">шпагат</div>
+        <div class="card assassin">смерть</div><div class="card blue">телескоп</div>
+      </div>
+    </div>
+    <div class="sample"><span class="tag">Панель журнала</span>
+      <div class="mock-log"><div class="head">ВЕСТИ ИЗ ЦЕНТРА</div>
+        <div class="chips"><span class="chip">ALPHA</span><span class="chip red">борт</span><span class="chip red">война</span><span class="chip blue">2</span></div>
+        <p>Центр сохраняет молчание. Чтобы начать раскрывать агентов нужна шифровка из Центра.</p>
+      </div>
+    </div>
+    <div class="sample"><span class="tag">Кнопка + UI</span>
+      <span class="btn-demo">Создать новую игру</span><span class="btn-demo">Отправить</span>
+      <div class="ui-strings" style="margin-top:.6rem">Игра завершена. Нажмите «Создать новую игру», чтобы продолжить в той же компании!</div>
+    </div>
+  </div>
+
+  <!-- ============ DotGothic16 ============ -->
+  <div class="panel" style="font-family:'DotGothic16',monospace">
+    <div class="font-name">DotGothic16 <span style="color:var(--muted);font-size:11px">— точечный (dot-matrix) пиксель, один вес</span></div>
+    <div class="font-note">Классическая «точечная» машинная печать; более рваный, чем Handjet, но глифы шире.</div>
+    <div class="sample"><span class="tag">Панджема 22px</span><div class="pangram">Съешь ещё этих мягких французских булок, да выпей чаю</div></div>
+    <div class="sample"><span class="tag">Алфавит</span><span class="alphabet">АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ абвгдеёжзийклмнопрстуфхцчшщъыьэюя 0123456789 «кавычки» – — … № ?! ,.</span></div>
+    <div class="sample"><span class="tag">Карточки (19px)</span>
+      <div class="cards">
+        <div class="card unknown">борт</div><div class="card red">война</div>
+        <div class="card blue">взгляд</div><div class="card unknown">шпагат</div>
+        <div class="card assassin">смерть</div><div class="card blue">телескоп</div>
+      </div>
+    </div>
+    <div class="sample"><span class="tag">Панель журнала</span>
+      <div class="mock-log"><div class="head">ВЕСТИ ИЗ ЦЕНТРА</div>
+        <div class="chips"><span class="chip">ALPHA</span><span class="chip red">борт</span><span class="chip red">война</span><span class="chip blue">2</span></div>
+        <p>Центр сохраняет молчание. Чтобы начать раскрывать агентов нужна шифровка из Центра.</p>
+      </div>
+    </div>
+    <div class="sample"><span class="tag">Кнопка + UI</span>
+      <span class="btn-demo">Создать новую игру</span><span class="btn-demo">Отправить</span>
+      <div class="ui-strings" style="margin-top:.6rem">Игра завершена. Нажмите «Создать новую игру», чтобы продолжить в той же компании!</div>
+    </div>
+  </div>
+
+  <!-- ============ Russo One ============ -->
+  <div class="panel" style="font-family:'Russo One',sans-serif">
+    <div class="font-name">Russo One <span style="color:var(--muted);font-size:11px">— «игровой» блок-шрифт, один вес 400</span></div>
+    <div class="font-note">Массивный, хорошо читается, типичный для RU-игровых интерфейсов. Не пиксельный.</div>
+    <div class="sample"><span class="tag">Панджема 22px</span><div class="pangram">Съешь ещё этих мягких французских булок, да выпей чаю</div></div>
+    <div class="sample"><span class="tag">Алфавит</span><span class="alphabet">АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ абвгдеёжзийклмнопрстуфхцчшщъыьэюя 0123456789 «кавычки» – — … № ?! ,.</span></div>
+    <div class="sample"><span class="tag">Карточки (19px)</span>
+      <div class="cards">
+        <div class="card unknown">борт</div><div class="card red">война</div>
+        <div class="card blue">взгляд</div><div class="card unknown">шпагат</div>
+        <div class="card assassin">смерть</div><div class="card blue">телескоп</div>
+      </div>
+    </div>
+    <div class="sample"><span class="tag">Панель журнала</span>
+      <div class="mock-log"><div class="head">ВЕСТИ ИЗ ЦЕНТРА</div>
+        <div class="chips"><span class="chip">ALPHA</span><span class="chip red">борт</span><span class="chip red">война</span><span class="chip blue">2</span></div>
+        <p>Центр сохраняет молчание. Чтобы начать раскрывать агентов нужна шифровка из Центра.</p>
+      </div>
+    </div>
+    <div class="sample"><span class="tag">Кнопка + UI</span>
+      <span class="btn-demo">Создать новую игру</span><span class="btn-demo">Отправить</span>
+      <div class="ui-strings" style="margin-top:.6rem">Игра завершена. Нажмите «Создать новую игру», чтобы продолжить в той же компании!</div>
+    </div>
+  </div>
+
+  <!-- ============ Tektur ============ -->
+  <div class="panel" style="font-family:'Tektur',sans-serif">
+    <div class="font-name">Tektur <span style="color:var(--muted);font-size:11px">— квадратный техно, веса 400–900</span></div>
+    <div class="font-note">«Квадратные» геометрические буквы, в духе аркадных интерфейсов. Ниже 400 / 700 / 900.</div>
+    <div class="sample weights"><span class="tag">Веса</span>
+      <div style="font-weight:400">Съешь ещё этих мягких французских булок, да выпей чаю (400)</div>
+      <div style="font-weight:700">Съешь ещё этих мягких французских булок, да выпей чаю (700)</div>
+      <div style="font-weight:900">Съешь ещё этих мягких французских булок, да выпей чаю (900)</div>
+    </div>
+    <div class="sample"><span class="tag">Алфавит</span><span class="alphabet">АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ абвгдеёжзийклмнопрстуфхцчшщъыьэюя 0123456789 «кавычки» – — … № ?! ,.</span></div>
+    <div class="sample"><span class="tag">Карточки (19px)</span>
+      <div class="cards">
+        <div class="card unknown">борт</div><div class="card red">война</div>
+        <div class="card blue">взгляд</div><div class="card unknown">шпагат</div>
+        <div class="card assassin">смерть</div><div class="card blue">телескоп</div>
+      </div>
+    </div>
+    <div class="sample"><span class="tag">Панель журнала</span>
+      <div class="mock-log"><div class="head">ВЕСТИ ИЗ ЦЕНТРА</div>
+        <div class="chips"><span class="chip">ALPHA</span><span class="chip red">борт</span><span class="chip red">война</span><span class="chip blue">2</span></div>
+        <p>Центр сохраняет молчание. Чтобы начать раскрывать агентов нужна шифровка из Центра.</p>
+      </div>
+    </div>
+    <div class="sample"><span class="tag">Кнопка + UI</span>
+      <span class="btn-demo">Создать новую игру</span><span class="btn-demo">Отправить</span>
+      <div class="ui-strings" style="margin-top:.6rem">Игра завершена. Нажмите «Создать новую игру», чтобы продолжить в той же компании!</div>
+    </div>
+  </div>
+
+  <!-- ============ Play ============ -->
+  <div class="panel" style="font-family:'Play',sans-serif">
+    <div class="font-name">Play <span style="color:var(--muted);font-size:11px">— техно-grotesk, веса 400 / 700</span></div>
+    <div class="font-note">Чистый «технический» шрифт, средний по ширине. Хорош для плотных панелей.</div>
+    <div class="sample weights"><span class="tag">Веса</span>
+      <div style="font-weight:400">Съешь ещё этих мягких французских булок, да выпей чаю (400)</div>
+      <div style="font-weight:700">Съешь ещё этих мягких французских булок, да выпей чаю (700)</div>
+    </div>
+    <div class="sample"><span class="tag">Алфавит</span><span class="alphabet">АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ абвгдеёжзийклмнопрстуфхцчшщъыьэюя 0123456789 «кавычки» – — … № ?! ,.</span></div>
+    <div class="sample"><span class="tag">Карточки (19px)</span>
+      <div class="cards">
+        <div class="card unknown">борт</div><div class="card red">война</div>
+        <div class="card blue">взгляд</div><div class="card unknown">шпагат</div>
+        <div class="card assassin">смерть</div><div class="card blue">телескоп</div>
+      </div>
+    </div>
+    <div class="sample"><span class="tag">Панель журнала</span>
+      <div class="mock-log"><div class="head">ВЕСТИ ИЗ ЦЕНТРА</div>
+        <div class="chips"><span class="chip">ALPHA</span><span class="chip red">борт</span><span class="chip red">война</span><span class="chip blue">2</span></div>
+        <p>Центр сохраняет молчание. Чтобы начать раскрывать агентов нужна шифровка из Центра.</p>
+      </div>
+    </div>
+    <div class="sample"><span class="tag">Кнопка + UI</span>
+      <span class="btn-demo">Создать новую игру</span><span class="btn-demo">Отправить</span>
+      <div class="ui-strings" style="margin-top:.6rem">Игра завершена. Нажмите «Создать новую игру», чтобы продолжить в той же компании!</div>
+    </div>
+  </div>
+
+  <!-- ============ Rubik ============ -->
+  <div class="panel" style="font-family:'Rubik',sans-serif">
+    <div class="font-name">Rubik <span style="color:var(--muted);font-size:11px">— нейтральный геометрический, веса 400–700</span></div>
+    <div class="font-note">Не пиксельный, но очень читаемый — вариант «компромисс», если пиксельные мешают на длинном тексте.</div>
+    <div class="sample weights"><span class="tag">Веса</span>
+      <div style="font-weight:400">Съешь ещё этих мягких французских булок, да выпей чаю (400)</div>
+      <div style="font-weight:700">Съешь ещё этих мягких французских булок, да выпей чаю (700)</div>
+    </div>
+    <div class="sample"><span class="tag">Алфавит</span><span class="alphabet">АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ абвгдеёжзийклмнопрстуфхцчшщъыьэюя 0123456789 «кавычки» – — … № ?! ,.</span></div>
+    <div class="sample"><span class="tag">Карточки (19px)</span>
+      <div class="cards">
+        <div class="card unknown">борт</div><div class="card red">война</div>
+        <div class="card blue">взгляд</div><div class="card unknown">шпагат</div>
+        <div class="card assassin">смерть</div><div class="card blue">телескоп</div>
+      </div>
+    </div>
+    <div class="sample"><span class="tag">Панель журнала</span>
+      <div class="mock-log"><div class="head">ВЕСТИ ИЗ ЦЕНТРА</div>
+        <div class="chips"><span class="chip">ALPHA</span><span class="chip red">борт</span><span class="chip red">война</span><span class="chip blue">2</span></div>
+        <p>Центр сохраняет молчание. Чтобы начать раскрывать агентов нужна шифровка из Центра.</p>
+      </div>
+    </div>
+    <div class="sample"><span class="tag">Кнопка + UI</span>
+      <span class="btn-demo">Создать новую игру</span><span class="btn-demo">Отправить</span>
+      <div class="ui-strings" style="margin-top:.6rem">Игра завершена. Нажмите «Создать новую игру», чтобы продолжить в той же компании!</div>
+    </div>
+  </div>
+
+  <!-- ============ Rubik Mono One ============ -->
+  <div class="panel" style="font-family:'Rubik Mono One',sans-serif">
+    <div class="font-name">Rubik Mono One <span style="color:var(--muted);font-size:11px">— жирный дисплейный, один вес</span></div>
+    <div class="font-note">Толстые «кирпичи» — хорош для крупных заголовков, но не для мелких слов.</div>
+    <div class="sample"><span class="tag">Панджема 22px</span><div class="pangram">Съешь ещё этих мягких французских булок, да выпей чаю</div></div>
+    <div class="sample"><span class="tag">Алфавит</span><span class="alphabet">АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ абвгдеёжзийклмнопрстуфхцчшщъыьэюя 0123456789 «кавычки» – — … № ?! ,.</span></div>
+    <div class="sample"><span class="tag">Карточки (19px)</span>
+      <div class="cards">
+        <div class="card unknown">борт</div><div class="card red">война</div>
+        <div class="card blue">взгляд</div><div class="card unknown">шпагат</div>
+        <div class="card assassin">смерть</div><div class="card blue">телескоп</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Press Start 2P (эталон заголовков) ============ -->
+  <div class="panel" style="font-family:'Press Start 2P',monospace">
+    <div class="font-name">Press Start 2P <span style="color:var(--muted);font-size:11px">— ЭТАЛОН: остаётся для заголовков и кнопок</span></div>
+    <div class="font-note">Классика аркадных интерфейсов. Показан для сравнения ширины с кандидатами.</div>
+    <div class="sample"><span class="tag">Панджема 14px (как заголовки в приложении)</span><div class="pangram" style="font-size:14px">Съешь ещё этих мягких французских булок, да выпей чаю</div></div>
+    <div class="sample"><span class="tag">Кнопка + UI</span>
+      <span class="btn-demo" style="font-family:'Press Start 2P',monospace">Создать новую игру</span>
+      <div class="ui-strings" style="margin-top:.6rem;font-size:14px">Игра завершена. Нажмите «Создать новую игру», чтобы продолжить!</div>
+    </div>
+  </div>
+
+  <div class="intro" style="margin-top:2rem">
+    <p><b>Как выбрать:</b> больше всего смотри на блоки «Карточки» и «Панель журнала» — там шрифт работает в реальном размере.
+       Напиши мне: 1) шрифт для текста/карточек, 2) вес (если вариативный), 3) оставить ли Press Start 2P для заголовков.</p>
+  </div>
+</div>
+</body>
+</html>

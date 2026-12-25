@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codenames — выбор персонажей (Qwen-Image-2.1 / mflux)</title>
+<style>
+:root {
+  --ink: #14121f; --bg: #1a1c2c; --panel: #262b45; --panel2: #333a5c;
+  --text: #e8e6f0; --muted: #9aa0b4; --gold: #ffd479;
+  --red: #e05656; --blue: #5b9bd5; --neutral: #ffe0b2; --assassin: #2d2828; --parchment: #e8dcc0;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 2rem 1rem 4rem; color: var(--text); background-color: var(--bg);
+  background-image: linear-gradient(45deg, #1c1e30 25%, transparent 25%, transparent 75%, #1c1e30 75%),
+                    linear-gradient(45deg, #1c1e30 25%, transparent 25%, transparent 75%, #1c1e30 75%);
+  background-size: 8px 8px; background-position: 0 0, 4px 4px;
+  font-family: 'Play', 'Segoe UI', sans-serif; font-size: 16px;
+}
+.wrap { max-width: 1200px; margin: 0 auto; }
+h1 { font-size: 20px; color: var(--gold); letter-spacing: 1px; }
+.intro { background: var(--panel); border: 3px solid var(--ink); box-shadow: 0 6px 0 rgba(0,0,0,.4);
+  padding: 1rem 1.3rem; margin-bottom: 1.6rem; line-height: 1.55; }
+.intro code { background: var(--ink); color: var(--gold); padding: 0 .35rem; }
+.char { background: var(--panel); border: 3px solid var(--ink); box-shadow: 0 6px 0 rgba(0,0,0,.4);
+  padding: 1.1rem 1.2rem; margin-bottom: 1.6rem; }
+.char h2 { margin: 0 0 .2rem; font-size: 16px; color: var(--gold); }
+.char .file { color: var(--muted); font-size: 13px; margin-bottom: .9rem; }
+.variants { display: flex; gap: 1rem; flex-wrap: wrap; }
+.variant { background: var(--panel2); border: 3px solid var(--ink); padding: .8rem;
+  display: flex; flex-direction: column; gap: .7rem; align-items: center; cursor: pointer; }
+.variant:hover { border-color: var(--gold); }
+.variant.picked { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255,212,121,.35); }
+.seed { font-size: 13px; color: var(--muted); }
+.variant.picked .seed { color: var(--gold); }
+/* мокап игровой карточки как на доске */
+.gamecard { width: 128px; height: 112px; border: 3px solid var(--ink); box-shadow: 0 4px 0 rgba(0,0,0,.45);
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  padding: 4px 4px 6px; position: relative; overflow: hidden; }
+.gamecard img.char-img { position: absolute; left: 50%; top: 6px; transform: translateX(-50%);
+  height: 72px; width: auto; image-rendering: pixelated; }
+.gamecard .word { position: relative; z-index: 1; font-weight: 700; font-size: 15px;
+  text-transform: uppercase; letter-spacing: .5px; text-shadow: 0 1px 0 rgba(0,0,0,.4); }
+.gamecard.red { background: var(--red); color: #fff; }
+.gamecard.blue { background: var(--blue); color: #fff; }
+.gamecard.neutral { background: var(--neutral); color: #6b5442; }
+.gamecard.assassin { background: var(--assassin); color: #fff; }
+.gamecard.back { background: var(--parchment); }
+/* крупный превью и мелкая проверка */
+.big img { width: 192px; height: 192px; image-rendering: pixelated; display: block;
+  background:
+    conic-gradient(#20243a 25%, #2a2f4a 25% 50%, #20243a 50% 75%, #2a2f4a 75%) 0 0 / 16px 16px; }
+.small { display: flex; gap: .5rem; align-items: center; }
+.small img { width: 48px; height: 48px; image-rendering: pixelated; }
+.small .lbl { font-size: 11px; color: var(--muted); }
+.result { position: sticky; bottom: 0; background: var(--ink); border-top: 3px solid var(--gold);
+  padding: .8rem 1rem; margin-top: 1.5rem; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.result textarea { flex: 1; min-width: 320px; height: 3.2em; background: var(--panel); color: var(--text);
+  border: 2px solid var(--muted); font-family: monospace; font-size: 13px; padding: .4rem; }
+button { background: var(--gold); color: var(--ink); border: 3px solid var(--ink); box-shadow: 0 4px 0 rgba(0,0,0,.45);
+  font-weight: 700; font-size: 14px; padding: .6rem 1rem; cursor: pointer; text-transform: uppercase; }
+button:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.45); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>ПЕРСОНАЖИ ДЛЯ КАРТОЧЕК — ВЫБОР ВАРИАНТА</h1>
+
+  <div class="intro">
+    <p>Сгенерировано локально: <b>Qwen-Image-2.1</b> через <code>mflux-generate-qwen-2.1</code> (MLX, M5 Max),
+       512×512, 40 шагов, однотонная маджента-фон (снята хромakey'ем), итог 256×256 с прозрачностью.</p>
+    <p><b>Раунд 2:</b> красный/синий/нейтральный перегенерированы в едином тёмно-фэнтезийном
+       средневековом стиле принятого убийцы — бюст строго анфас, рваный край снизу.
+       Убийца (seed 808) и эмблема (seed 2222) уже выбраны и помечены золотом — они в шапке как эталон стиля.</p>
+    <p>CLICK по варианту помечает выбор; внизу соберётся строка — её можно скопировать и прислать в чат
+       (формат <code>agent-red: 21</code> и т.д.). Смотри на мокап карточки (128×112, как на доске)
+       и на мелкое превью 48px.</p>
+  </div>
+
+  <div id="chars"></div>
+
+  <div class="result">
+    <button id="copy">Скопировать выбор</button>
+    <textarea id="out" readonly placeholder="Здесь появится строка выбора…"></textarea>
+  </div>
+</div>
+
+<script>
+const CHARS = [
+  { name: 'Убийца (Assassin) — ВЫБРАН, эталон стиля', file: 'agent-assassin.png', card: 'assassin', word: 'смерть',
+    seeds: [808], chosen: 808 },
+  { name: 'Рубашка карточки (эмблема) — ВЫБРАНА', file: 'card-back.png', card: 'back', word: '',
+    seeds: [2222], chosen: 2222 },
+  { name: 'Агент красной команды — раунд 2 (тёмное фэнтези)', file: 'agent-red.png', card: 'red', word: 'война',
+    seeds: [21, 22, 23] },
+  { name: 'Агент синей команды — раунд 2 (тёмное фэнтези)', file: 'agent-blue.png', card: 'blue', word: 'взгляд',
+    seeds: [31, 32, 33] },
+  { name: 'Нейтральный житель — раунд 2 (тёмное фэнтези)', file: 'agent-neutral.png', card: 'neutral', word: 'борт',
+    seeds: [41, 42, 43] },
+];
+
+const root = document.getElementById('chars');
+const picked = {};
+
+for (const ch of CHARS) {
+  const sec = document.createElement('div');
+  sec.className = 'char';
+  sec.innerHTML = `<h2>${ch.name}</h2><div class="file">→ src/assets/characters/${ch.file}</div>`;
+  const row = document.createElement('div');
+  row.className = 'variants';
+
+  for (const seed of ch.seeds) {
+    const src = `characters-test/${ch.file.replace('.png', '')}_${seed}.png`;
+    const v = document.createElement('div');
+    v.className = 'variant';
+    v.dataset.key = ch.file.replace('.png', '');
+    v.dataset.seed = seed;
+    v.innerHTML = `
+      <div class="seed">seed ${seed}</div>
+      <div class="gamecard ${ch.card}">
+        <img class="char-img" src="${src}" alt="">
+        ${ch.word ? `<div class="word">${ch.word}</div>` : ''}
+      </div>
+      <div class="big"><img src="${src}" alt=""></div>
+      <div class="small"><img src="${src}" alt=""><span class="lbl">48px</span></div>`;
+    v.addEventListener('click', () => {
+      row.querySelectorAll('.variant').forEach(x => x.classList.remove('picked'));
+      v.classList.add('picked');
+      picked[v.dataset.key] = seed;
+      update();
+    });
+    if (ch.chosen === seed) {
+      v.classList.add('picked');
+      picked[v.dataset.key] = seed;
+    }
+    row.appendChild(v);
+  }
+  sec.appendChild(row);
+  root.appendChild(sec);
+}
+update();
+
+function update() {
+  const lines = Object.entries(picked).map(([k, s]) => `${k}: ${s}`);
+  document.getElementById('out').value = lines.join('\n');
+}
+document.getElementById('copy').addEventListener('click', () => {
+  const ta = document.getElementById('out');
+  ta.select();
+  navigator.clipboard.writeText(ta.value).then(() => {
+    const b = document.getElementById('copy');
+    b.textContent = 'Скопировано!';
+    setTimeout(() => b.textContent = 'Скопировать выбор', 1200);
+  });
+});
+</script>
+</body>
+</html>

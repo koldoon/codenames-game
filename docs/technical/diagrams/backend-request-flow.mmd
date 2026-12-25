@@ -1,0 +1,40 @@
+%% Конвейер обработки HTTP-запроса на сервере
+%% Источник: server/src/app/application.ts, core/express/*, app/controller/errors_controller.ts
+flowchart TD
+    REQ["HTTP-запрос"] --> HELMET["helmet()<br/>security-заголовки"]
+    HELMET --> COMPRESS["compression()<br/>gzip если приемлемо"]
+    COMPRESS --> CTX["ExpressRequestContext.expressMiddleware()<br/>WeakMap: req → {id, uid}"]
+    CTX --> RID["expressRequestIdMiddleware()<br/>id = счётчик, uid = 4 символа"]
+    RID --> LOGMW["expressLogMiddleware()<br/>лог запроса/ответа (HttpFormatter)"]
+
+    LOGMW --> ROUTE{"маршрут?"}
+    ROUTE -->|"/api/games/*"| GC["GamesController"]
+    ROUTE -->|"/api/dictionaries/*"| DC["DictionariesController"]
+    ROUTE -->|"/api/stat/*"| SC["StatController"]
+    ROUTE -->|"другой /api* или *.php*"| NF["NotFoundController<br/>404 NO_LOG_ERROR"]
+    ROUTE -->|"статика dist/frontend"| STATIC["express.static"]
+    ROUTE -->|"прочее /*"| SPA["FrontendController<br/>index.html (SPA)"]
+
+    GC -->|"asyncJson(handler)"| SVC["GamesService → GameModel"]
+    DC --> SVC
+    SC --> SVC
+
+    SVC -->|"успех"| JSON["res.json(response)"]
+    SVC -->|"assert.* → http-errors"| NEXT["next(err)"]
+    NF --> NEXT
+    NEXT --> ERR["ErrorsController.onHttpError"]
+
+    ERR --> LOGERR{"message === NO_LOG_ERROR?"}
+    LOGERR -->|"нет"| WRITELOG["logger.error(err)"]
+    LOGERR -->|"да"| SKIP["пропустить лог"]
+    WRITELOG --> PROD{"nodeEnv === production?"}
+    SKIP --> PROD
+    PROD -->|"да"| DEL["delete err.stack"]
+    PROD -->|"нет"| KEEP["stack остаётся"]
+    DEL --> TYPE{"HttpError?"}
+    KEEP --> TYPE
+    TYPE -->|"да"| RESP["res.status(statusCode)<br/>.json(serializeError(err))"]
+    TYPE -->|"нет"| RESP500["res.status(500)<br/>'Unknown service error...'"]
+
+    classDef err fill:#fde,stroke:#c39
+    class NF,ERR,RESP500 err

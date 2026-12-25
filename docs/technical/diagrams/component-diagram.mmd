@@ -1,0 +1,53 @@
+%% Компоненты сервера и зависимости между ними
+%% Источник: server/src/app/application.ts (порядок инициализации), core/on_application_init.ts
+flowchart TD
+    MAIN["main.ts<br/>(Logecom.configure + new Application)"] --> APP
+
+    APP["Application<br/>express() + express_ws()<br/>initModules(...) в фиксированном порядке"]
+
+    APP -->|"конструктор (ws.app, gamesService)"| GG["GamesGateway"]
+    APP -->|"конструктор (app, gamesService)"| GC["GamesController"]
+    APP -->|"конструктор (app, gamesService)"| DC["DictionariesController"]
+    APP -->|"конструктор (app, gamesGateway, gamesService, version)"| SC["StatController"]
+    APP -->|"конструктор (app)"| FC["FrontendController"]
+    APP -->|"конструктор (app)"| NF["NotFoundController"]
+    APP -->|"конструктор (app)"| EC["ErrorsController"]
+    APP -->|"new"| SVC["GamesService"]
+
+    SVC -->|"gameEvents$ (Subject)"| GG
+    SVC -->|"gamesChain$ (Subject)"| GG
+    SVC -->|"getDictionaries / createNewGame /<br/>getGameStatus / uncoverAgent / commitCode"| GC
+    SVC -->|"getDictionaries"| DC
+    SVC -->|"totalGamesPlayed"| SC
+    GG -->|"clientsCount"| SC
+
+    SVC -->|"loadDictionaries"| DICT["LocalDictionaryImpl<br/>(js-yaml, data/*.yaml)"]
+    SVC -->|"создаёт / хранит"| GM["GameModel<br/>(board, move, events, chain)"]
+    GM -->|"использует"| AGENT["Agent {index,name,side,uncovered}"]
+    GM -->|"использует"| MOVE["GameMove {hint,count,side,...}"]
+    GM -->|"пишет"| EV["GameEvent[]<br/>AgentUncovered/SpymasterHint/GameFinished"]
+    SVC -->|"extract() при loadGames"| SER["core/serialization"]
+
+    subgraph CORE["core/ (инфраструктура)"]
+        ASSERT["assert + createGameError<br/>→ http-errors 400/404"]
+        ASYNC["asyncJson (обёртка контроллеров)"]
+        CTX["ExpressRequestContext + request_id_middleware"]
+        LOG["Logecom (logecom/*)"]
+        BIND["bindClass"]
+        GENID["generate_id"]
+    end
+
+    GC -.-> ASYNC
+    DC -.-> ASYNC
+    SC -.-> ASYNC
+    GC -.-> ASSERT
+    SVC -.-> ASSERT
+    SVC -.-> GENID
+    GM -.-> GENID
+    APP -.-> CTX
+    APP -.-> BIND
+    MAIN -.-> LOG
+    EC -->|"serializeError"| SERERR["core/serialize_error"]
+
+    classDef dead fill:#eee,stroke:#999,stroke-dasharray: 5 5
+    DEAD["define_nested_routes.ts<br/>(мёртвый код)"]:::dead

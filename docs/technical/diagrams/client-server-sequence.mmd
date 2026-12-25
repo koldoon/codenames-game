@@ -1,0 +1,56 @@
+%% Последовательность: создание игры → вход → ход → цепочка игр → разрыв соединения
+%% Источник: frontend/src/app/services/game.service.ts, server/src/app/service/games_service.ts,
+%% server/src/app/service/games_gateway.ts (проверено живым запуском)
+sequenceDiagram
+    autonumber
+    participant C as Клиент (GameService)
+    participant H as HTTP (Express)
+    participant S as GamesService
+    participant W as GamesGateway (WS)
+
+    Note over C,H: Создание игры
+    C->>H: GET /api/games/create?dict=0
+    H->>S: createNewGame(0, undefined)
+    S-->>H: gameId "B2Tj39Cr"
+    H-->>C: {gameId: "B2Tj39Cr"}
+    C->>C: navigation.toJoinGame(gameId) → /game/:id/join
+
+    Note over C,W: Вход и подписка на комнату
+    C->>H: GET /api/games/B2Tj39Cr/status?player=1
+    H->>S: getGameStatus(id, Spymaster)
+    S-->>C: GameStatus (все стороны открыты)
+    C->>W: WS connect /api/stream
+    C->>W: {kind: JoinGame, gameId}
+    W-->>C: {kind: PlayerJoined, playersCount: 1}
+
+    Note over C,W: Ход: шифровка капитана
+    C->>H: POST /api/games/:id/commit-code {"message":"alpha 2"}
+    H->>S: commitCode(id, "alpha 2")
+    S->>S: GameModel.commitHint("alpha", 2) → count=3, side=первая
+    S-->>W: gameEvents$ → GameEvent(SpymasterHint)
+    W-->>C: {kind: GameEvent, event, move, redLeft, blueLeft}
+    H-->>C: {move: {...}} (HTTP-ответ)
+
+    Note over C,W: Ход: раскрытие агента игроком
+    C->>H: GET /api/games/:id/agents/3/uncover
+    H->>S: uncoverAgent(id, 3)
+    S->>S: GameModel.uncoverAgent(3): side, move.count--, события
+    S-->>W: gameEvents$ → GameEvent(AgentUncovered) [+ GameFinished при победе]
+    W-->>C: {kind: GameEvent, event: {side, index}, ...}
+    H-->>C: {agent: {index, name, side, uncovered: true}}
+
+    Note over C,W: Цепочка: новая игра от текущей
+    C->>H: GET /api/games/create?dict=1&from=B2Tj39Cr
+    H->>S: createNewGame(1, "B2Tj39Cr")
+    S->>S: newGame.rootGame = prev.rootGame,<br/>root.lastGame = newGame, gameInChain++
+    S-->>W: gamesChain$ → JoinGame(nextGameId) игрокам СТАРОЙ игры
+    W-->>C: {kind: JoinGame, gameId: "kxBemjJJ"}
+    C->>C: navigation.toJoinGame("kxBemjJJ")
+    H-->>C: {gameId: "kxBemjJJ"}
+
+    Note over C,W: Разрыв соединения
+    W--xC: connection lost
+    C->>C: retryWhen(delay 2000) → переподключение
+    C->>W: WS connect (заново)
+    C->>H: GET /status?player=T (восстановление состояния)
+    C->>W: {kind: JoinGame, gameId}

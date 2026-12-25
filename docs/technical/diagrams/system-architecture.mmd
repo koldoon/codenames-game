@@ -1,0 +1,46 @@
+%% Общая архитектура системы: браузер, процесс Node.js (HTTP + WS), файловая система
+%% Источник: server/src/app/application.ts, frontend/src/app/services/game.service.ts
+flowchart LR
+    subgraph Browser["Браузер (Angular 9 SPA)"]
+        UI["Компоненты страниц<br/>board / join / new-game / start / rules / error"]
+        GS["GameService (singleton)<br/>BehaviorSubject game + rxjs webSocket"]
+        DS["DictionariesService"]
+        UI --> GS
+        UI --> DS
+    end
+
+    subgraph Node["Процесс Node.js (один порт, Express + express-ws)"]
+        direction TB
+        subgraph HTTP["HTTP-слой"]
+            MW["middleware:<br/>helmet → compression →<br/>requestContext → requestId →<br/>expressLog"]
+            GC["GamesController<br/>/api/games/*"]
+            DC["DictionariesController<br/>/api/dictionaries/*"]
+            SC["StatController<br/>/api/stat/*"]
+            NF["NotFoundController<br/>/api*, /*.php* → 404"]
+            FC["FrontendController<br/>static + SPA fallback"]
+            EC["ErrorsController<br/>error handler (последним)"]
+        end
+        subgraph WS["WebSocket-слой"]
+            GG["GamesGateway<br/>/api/stream<br/>gamePlayers: Map&lt;gameId, Set&lt;ws&gt;&gt;"]
+        end
+        SVC["GamesService<br/>Map&lt;gameId, GameModel&gt;<br/>gameEvents$ / gamesChain$"]
+        MDL["GameModel / Agent / GameMove<br/>LocalDictionaryImpl"]
+        GC --> SVC
+        DC --> SVC
+        SC --> SVC
+        SC -. "clientsCount" .-> GG
+        GG --> SVC
+        SVC --> MDL
+    end
+
+    subgraph FS["Файловая система (dist/)"]
+        YAML[("data/*.yaml<br/>словари, read-only")]
+        JSON[("data/games.json<br/>снимок по SIGINT/SIGTERM")]
+    end
+
+    GS -- "HTTP /api/*" --> MW
+    MW --> GC
+    GS -- "WS /api/stream" --> GG
+    SVC -- "loadDictionaries() при старте" --> YAML
+    SVC -- "storeGames() при остановке" --> JSON
+    FC -- "отдаёт dist/frontend" --> Browser

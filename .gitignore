@@ -46,3 +46,9 @@ frontend/typings
 # System Files
 .DS_Store
 Thumbs.db
+
+# Генерируемые мастера/варианты арта персонажей (воспроизводимы: сиды зафиксированы
+# в frontend/tools/character-gen/*.sh; финальные PNG лежат в src/assets/characters/)
+frontend/tools/character-gen/raw/
+frontend/tools/character-gen/keyed/
+frontend/tools/character-gen/*.log
