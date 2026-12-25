@@ -10,8 +10,7 @@ export namespace serialization {
      * Use it with @ExtractType() property decorator to pass
      * source value "as is".
      */
-    export class AsIs {
-    }
+    export class AsIs {}
 
     /**
      * Mark class property to define exact type that should be
@@ -21,7 +20,7 @@ export namespace serialization {
     export function ExtractType(type: Constructor) {
         return (target: any, prop: string) => {
             getPrototypeInjectionMap(target.constructor).set(prop, getPropertyTypeInjector(type));
-        }
+        };
     }
 
     /**
@@ -30,8 +29,11 @@ export namespace serialization {
      */
     export function ExtractArray(elementType: Constructor) {
         return (target: any, prop: string) => {
-            getPrototypeInjectionMap(target.constructor).set(prop, getTypedArrayPropertyInjector(elementType));
-        }
+            getPrototypeInjectionMap(target.constructor).set(
+                prop,
+                getTypedArrayPropertyInjector(elementType),
+            );
+        };
     }
 
     /**
@@ -41,7 +43,7 @@ export namespace serialization {
     export function ExtractEnum(type: EnumType) {
         return (target: any, prop: string) => {
             getPrototypeInjectionMap(target.constructor).set(prop, getEnumPropertyInjector(type));
-        }
+        };
     }
 
     /**
@@ -49,11 +51,11 @@ export namespace serialization {
      * Inspired by as3-vanilla library.
      */
     export function extract<T extends object, S extends object>(target: T, source: S): T {
-        if (isPrimitive(source))
-            return target;
+        if (isPrimitive(source)) return target;
 
         const targetType = target.constructor as Constructor;
         const staticInjectionMap = getClassInjectionMap(targetType);
+        // @ts-ignore
         let keysFilter = (obj: object) => (key: string) => typeof obj[key] !== 'function';
 
         if (staticInjectionMap) {
@@ -63,6 +65,7 @@ export namespace serialization {
 
             keysFilter = (obj: object) => (key: string) => {
                 // Extend filter function to skip already processed statically described properties
+                // @ts-ignore
                 return typeof obj[key] !== 'function' && !staticInjectionMap.has(key);
             };
         }
@@ -71,9 +74,8 @@ export namespace serialization {
         const targetKeys = Object.keys(target).filter(keysFilter(target));
 
         if (targetKeys.length < sourceKeys.length) {
-            extractRawProperties(source, target, targetKeys)
-        }
-        else {
+            extractRawProperties(source, target, targetKeys);
+        } else {
             extractRawProperties(source, target, sourceKeys);
         }
 
@@ -84,14 +86,14 @@ export namespace serialization {
      * Extract untyped array into strongly typed array.
      */
     export function extractArray(targetType: Constructor, source: object[]) {
-        return source.map(item => extract(new targetType(), item));
+        return source.map((item) => extract(new targetType(), item));
     }
 
     // ------------------------------------------------------------------------
     // Internal Implementation
     // ------------------------------------------------------------------------
 
-    enum AbstractEnum {}  // Trick to get "typeof enum"
+    enum AbstractEnum {} // Trick to get "typeof enum"
 
     type PropertyName = string;
     type Constructor<T extends {} = {}> = new (...args: any[]) => T;
@@ -110,7 +112,7 @@ export namespace serialization {
     const valueInjector = new Map<Constructor, PropertyInjector>();
     const arrayInjector = new Map<Constructor, PropertyInjector>();
 
-    const stringMapper = (src: any) => src != null ? src.toString() : '';
+    const stringMapper = (src: any) => (src != null ? src.toString() : '');
     const booleanMapper = (src: any) => src != null && !(src == 'false' || src == '' || src == '0');
     const numberMapper = (src: any) => {
         const value = Number(src);
@@ -130,12 +132,11 @@ export namespace serialization {
         [AsIs, asisMapper],
         ['string', stringMapper],
         ['number', numberMapper],
-        ['boolean', booleanMapper]
+        ['boolean', booleanMapper],
     ]);
 
     function untypedArrayMapper(source: any[], target: any[]): any {
-        if (Array.isArray(source))
-            return source;
+        if (Array.isArray(source)) return source;
 
         // todo [suggestion] Implement simple array element type assumption?
     }
@@ -152,19 +153,18 @@ export namespace serialization {
      */
     function getClassInjectionMap(type: Constructor) {
         const cached = classInjection.get(type);
-        if (cached)
-            return cached;
+        if (cached) return cached;
 
         let injectionMap = new Map<PropertyName, PropertyInjector>();
         for (let t = type; t != undefined; t = Object.getPrototypeOf(t)) {
             let meta = prototypeInjection.get(t);
             if (meta) {
-                for (let [key, value] of meta)
-                    injectionMap.set(key, value);
+                for (let [key, value] of meta) injectionMap.set(key, value);
             }
         }
 
-        if (type.name != 'Object') // no sense in caching raw objects
+        if (type.name != 'Object')
+            // no sense in caching raw objects
             classInjection.set(type, injectionMap);
 
         return injectionMap;
@@ -195,38 +195,45 @@ export namespace serialization {
     }
 
     function typedPropertyInjector(source: object, target: object, prop: string, type: Constructor) {
-        if (isPrimitive(source) || !(prop in source) || Array.isArray(source[prop]))
-            return;
+        // @ts-ignore
+        if (isPrimitive(source) || !(prop in source) || Array.isArray(source[prop])) return;
 
         const mapper = primitiveTypeMapper.get(type);
-        const value = mapper
-            ? mapper(source[prop])
-            : extract(target[prop] || new type(), source[prop]);
+        // @ts-ignore
+        const value = mapper ? mapper(source[prop]) : extract(target[prop] || new type(), source[prop]);
 
         // Nullable properties are not supported yet.
         // On the other hand, nullable property could be from the very beginning
         // and in this case there is no issue here, but is object is extracted
         // several times, it will be impossible to set null value again.
-        if (value !== undefined)
+        if (value !== undefined) {
+            // @ts-ignore
             target[prop] = value;
+        }
     }
 
     function enumPropertyInjector(source: object, target: object, prop: string, type: EnumType) {
-        if (isPrimitive(source) || !(prop in source) || Array.isArray(source[prop]))
-            return;
+        // @ts-ignore
+        if (isPrimitive(source) || !(prop in source) || Array.isArray(source[prop])) return;
 
-        if (source[prop] in type)
+        // @ts-ignore
+        if (source[prop] in type) {
+            // @ts-ignore
             target[prop] = source[prop];
+        }
     }
 
     function typedArrayPropertyInjector(source: object, target: object, prop: string, type: Constructor) {
         const mapper = primitiveTypeMapper.get(type);
+        // @ts-ignore
         const sourceValue = source[prop];
         if (!isPrimitive(source) && prop in source && Array.isArray(sourceValue)) {
             // Consider filtering undefined values as an option
             mapper
-                ? target[prop] = sourceValue.map(mapper).filter(value => value !== undefined)
-                : target[prop] = extractArray(type, sourceValue);
+                ? // @ts-ignore
+                  (target[prop] = sourceValue.map(mapper).filter((value) => value !== undefined))
+                : // @ts-ignore
+                  (target[prop] = extractArray(type, sourceValue));
         }
     }
 
@@ -234,30 +241,39 @@ export namespace serialization {
         for (const prop of properties) {
             // Detect property types by target property type.
             // If target property is null or undefined it is impossible get its type.
-            if (target[prop] == null)
-                continue;
+            // @ts-ignore
+            if (target[prop] == null) continue;
 
             let targetValue: any;
 
+            // @ts-ignore
             if (isPrimitive(target[prop])) {
+                // @ts-ignore
                 const mapper = primitiveTypeMapper.get(typeof target[prop])!;
+                // @ts-ignore
                 targetValue = mapper(source[prop]);
             }
             // Special case for Date
+            // @ts-ignore
             else if (target[prop] instanceof Date) {
                 const mapper = primitiveTypeMapper.get(Date)!;
-                targetValue = mapper(source[prop])
+                // @ts-ignore
+                targetValue = mapper(source[prop]);
             }
             // Special case for Arrays
+            // @ts-ignore
             else if (Array.isArray(target[prop])) {
+                // @ts-ignore
                 targetValue = untypedArrayMapper(source[prop], target[prop]);
-            }
-            else {
+            } else {
+                // @ts-ignore
                 targetValue = extract(target[prop], source[prop]);
             }
 
-            if (targetValue != null)
+            if (targetValue != null) {
+                // @ts-ignore
                 target[prop] = targetValue;
+            }
         }
     }
 }

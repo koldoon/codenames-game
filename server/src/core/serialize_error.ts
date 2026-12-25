@@ -5,13 +5,14 @@ export class SerializedError {
 }
 
 export function serializeError<T>(error: T): T | object {
-    if (isPrimitive(error))
+    if (isPrimitive(error)) {
         return error;
+    }
 
     const properties = Object.getOwnPropertyNames(error);
     const flatError = new SerializedError();
     for (const prop of properties) {
-        flatError[prop] = error[prop];
+        flatError[prop] = (error as Record<string, unknown>)[prop];
     }
 
     return flatError;

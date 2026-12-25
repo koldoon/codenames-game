@@ -4,12 +4,13 @@
  * somewhere without loosing the context and must always add ".bind(this)" at the end or
  * you anonymous callback like "() => this.method()".
  *
- * @param {object} instance
+ * @param {object} instance_
  */
-export function bindClass(instance: object) {
+export function bindClass(instance_: object) {
+    const instance = instance_ as Record<string, unknown>;
     const keys = Object.getOwnPropertyNames(instance.constructor.prototype);
     for (const key of keys) {
         if (key !== 'constructor' && typeof instance[key] === 'function')
-            instance[key] = instance[key].bind(instance);
+            instance[key] = (instance[key] as Function).bind(instance);
     }
 }
