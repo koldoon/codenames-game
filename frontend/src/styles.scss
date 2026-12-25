@@ -117,10 +117,10 @@ $font-body: 'Play', 'Press Start 2P', monospace; // основной текст,
 // $px-assassin: #2d2828  — убийца
 // $px-parchment:#e8dcc0  — рубашка/скрытая карточка
 
-// Высота/overflow html НЕ задаём намеренно: обычный документный скролл —
-// самый классический триггер скрытия тулбара iOS Safari. Фиксированные
-// height/overflow-контейнеры (проверено на iOS 26) эффект глушат —
-// скролл уходит «внутрь» контейнера и Safari его не видит.
+// Высота/overflow html не задаём: ванильный поток документа. (Попытка
+// «скрыть тулбар iOS Safari» через scroll-sentinel отменена 2026-12:
+// на iOS 26 landscape hide-on-scroll не срабатывает; для игры без панелей
+// Safari используется PWA standalone — см. frontend/src/assets/manifest.webmanifest)
 
 body {
     margin: 0;

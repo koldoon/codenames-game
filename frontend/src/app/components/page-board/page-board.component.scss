@@ -388,14 +388,10 @@ mat-toolbar {
     }
 }
 
-// Sentinel прокрутки под трюк скрытия панели iOS Safari (см. комментарий
-// в шаблоне): только тач + ландшафт телефона, иначе нулевая высота
-.scroll-sentinel {
-    height: 0;
-}
-
-@media (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
-    .scroll-sentinel {
-        height: 120px;
-    }
-}
+// Sentinel-прокрутки под «скрытие тулбара iOS Safari» убран по решению
+// владельца (2026-12): на iOS 26 landscape hide-on-scroll для верхней
+// панели не срабатывает ни при каком варианте скролла; рабочий путь к
+// игре без панелей Safari — PWA standalone с экрана «Домой» (манифест в
+// src/assets/manifest.webmanifest). Ванильный поток документа (без
+// фиксированных height/overflow на html/body) сохранён как простое
+// layout-решение.

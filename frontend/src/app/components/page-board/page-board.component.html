@@ -95,14 +95,6 @@
 </div>
 <div class="drawer-backdrop" *ngIf="logOpen" (click)="closeLog()"></div>
 
-<!-- Трюк для iOS Safari: страница должна быть прокручиваемой, иначе свайп
-     не происходит и Safari не прячет свою панель. Невидимый sentinel даёт
-     ~120px прокрутки только на тач-устройствах в ландшафте телефона
-     (на десктопе/портрете высота = 0). Свайп вверх — панель Safari прячется;
-     свайп вниз к началу — возвращается. Чистый путь без трюка — PWA
-     с домашнего экрана (манифест уже подключён). -->
-<div class="scroll-sentinel" aria-hidden="true"></div>
-
 <!-- Подсказка для портретной ориентации телефона: игра рассчитана на горизонтальный экран -->
 <div class="rotate-hint" *ngIf="!rotateDismissed">
     <svg class="rotate-phone" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">
