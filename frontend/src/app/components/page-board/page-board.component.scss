@@ -1,10 +1,13 @@
 // Игровая доска. Адаптив:
-//  - по умолчанию (десктоп): колонка toolbar / progress / board / flow-panel;
-//  - "(max-width: 760px)": компактный тулбар, доска по ширине экрана;
-//  - "(orientation: landscape) and (max-height: 560px) and (min-width: 700px)":
-//    боковой layout для телефонов в горизонте — доска слева, панель хода справа;
-//  - доска дополнительно ограничена по высоте через max-width: calc((100dvh - X) * 2.2)
-//    (соотношение стороны карточки 2:0.9 → высота доски ≈ 0.45 * ширина);
+//  - по умолчанию (десктоп): колонка toolbar / progress / board / flow-panel
+//    (панель хода инлайн в последней grid-строке);
+//  - "(max-width: 760px), (orientation: landscape) and (max-height: 560px)":
+//    компактный тулбар; доска на ВСЮ доступную ширину (макс-ширина/высота-
+//    ограничение отключены); панель хода — выдвижной drawer справа (.flow-drawer),
+//    открывается пиксель-кнопкой в шапке (.log-toggle) с бейджем непрочитанных
+//    (.unread-badge, как в мессенджерах); затемняющий .drawer-backdrop;
+//  - на десктопе доска дополнительно ограничена по высоте через
+//    max-width: calc((100dvh - X) * 2.2) (сторона карточки 2:0.9 → высота ≈ 0.45 * ширина);
 //  - портрет телефона: оверлей «поверни телефон» (.rotate-hint).
 
 :host {
@@ -17,8 +20,14 @@
 
 mat-toolbar {
     display: grid;
-    grid-template-columns: repeat(4, auto) 1fr repeat(3, auto);
+    // 9 колонок = 4 авто (две кнопки, разделитель, статистика) + 1fr spacer
+    // + 4 авто (кнопка панели, правила, два счёта); было repeat(3,auto) —
+    // с добавленной кнопкой панели счёт красных уходил на вторую строку
+    grid-template-columns: repeat(4, auto) 1fr repeat(4, auto);
     grid-column-gap: 0.5rem;
+    // ячейки по центру: у кнопок (Press Start 2P) и статистики (Play) разные
+    // метрики, при stretch текст «плавал» по высоте — baseline не совпадал
+    align-items: center;
     border-bottom: #14121f 4px solid;
     height: 56px; // always condensed
 
@@ -38,8 +47,10 @@ mat-toolbar {
 
     .delimiter {
         border-right: rgba(232, 230, 240, 0.2) 3px solid;
-        height: 2.5rem;
-        margin: 0 0.6rem;
+        // отступы сверху/снизу: разделитель не касается краёв тулбара
+        // и его нижней тени/бордера (align-self: stretch учитывает margin)
+        margin: 0.55rem 0.6rem;
+        align-self: stretch;
     }
 
     .refresh {
@@ -74,14 +85,33 @@ mat-toolbar {
 
     .score {
         text-align: center;
-        padding-top: 0.15rem;
+        // плитка на всю высоту строки тулбара (как в оригинальном дизайне):
+        // stretch вместо фиксированной compact-высоты; без внешней тени —
+        // на полной высоте она ложилась бы на бордер шапки
+        align-self: stretch;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: auto;
+        min-width: 2.8rem;
+        padding: 0 0.35rem;
         border-radius: 0;
         border: 2px solid #14121f;
-        box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
-        width: 2.8rem;
         color: white;
         font-family: 'Press Start 2P', monospace;
         font-size: 13px;
+
+        // цифра: компактный кегль, строго по центру плитки (flex-центрирование
+        // + line-height 1; оптическая поправка при необходимости ниже)
+        > .mat-h1 {
+            font-size: 24px;
+            line-height: 1;
+            margin: 0; // у Material .mat-h1 остаточный margin-bottom: 16px
+            // оптическая центровка: глифы PS2P асимметричны в своём em-box
+            // (замер canvas'ом: чернила смещены на ~2.5px вверх и влево от
+            // центра на 28px, масштабируется линейно с кеглем) — компенсируем
+            transform: translate(2px, 2px);
+        }
 
         &.score-blues {
             background-color: #5b9bd5;
@@ -166,10 +196,51 @@ mat-toolbar {
 }
 
 // ---------------------------------------------------------------------------
-// Компактный тулбар и доска на узких экранах
+// Кнопка панели «Вести из Центра» + бейдж непрочитанного (мобильный layout;
+// на широких экранах кнопка скрыта, панель инлайн в grid-строке)
 // ---------------------------------------------------------------------------
 
-@media (max-width: 760px) {
+.log-toggle {
+    display: none;
+    position: relative;
+}
+
+.unread-badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #ffd479;
+    color: #14121f;
+    border: 2px solid #14121f;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    line-height: 1;
+    pointer-events: none;
+}
+
+// На широких экранах wrapper прозрачен для layout — панель остаётся
+// прямым grid-элементом; на узких он становится drawer'ом (см. медиа ниже)
+.flow-drawer {
+    display: contents;
+}
+
+.drawer-backdrop,
+.drawer-close {
+    display: none;
+}
+
+// ---------------------------------------------------------------------------
+// Компактный тулбар, доска на всю ширину и drawer-панель на узких экранах
+// (портрет телефона любой ширины + ландшафт с коротким экраном)
+// ---------------------------------------------------------------------------
+
+@media (max-width: 760px), (orientation: landscape) and (max-height: 560px) {
     mat-toolbar {
         height: 48px;
         grid-column-gap: 0.3rem;
@@ -181,7 +252,7 @@ mat-toolbar {
         }
 
         .delimiter {
-            margin: 0 0.2rem;
+            margin: 0.4rem 0.2rem;
         }
 
         .stat {
@@ -191,17 +262,118 @@ mat-toolbar {
                 margin-left: 0.5rem;
             }
         }
+    }
 
-        .score {
-            width: 2.2rem;
-            font-size: 10px;
-            padding-top: 0.25rem;
+    // Доска занимает всю доступную ширину, но на коротких экранах уменьшается
+    // так, чтобы всё поле влезало по высоте: высота доски ≈ 0.45 *
+    // ширина + 18px (гуттеры); доступно под ней ≈ 100dvh - 68px (тулбар+
+    // прогресс+паддинги) → max-width = (100dvh - 86px) * 2.22. На высоких
+    // экранах формула не ограничивает — работает полная ширина.
+    .grid-container {
+        max-width: calc((100dvh - 86px) * 2.22);
+        width: 100%;
+        padding: 0.5rem;
+    }
+
+    .log-toggle {
+        display: inline-flex;
+    }
+
+    // Выдвижная панель «Вести из Центра»: справа, поверх доски,
+    // с затемняющим бэкдропом; открывается кнопкой в шапке
+    .flow-drawer {
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(420px, 92vw);
+        z-index: 950;
+        background-color: #20243a;
+        border-left: 4px solid #14121f;
+        box-shadow: -6px 0 0 rgba(0, 0, 0, 0.35);
+        transform: translateX(105%);
+        transition: transform 0.2s steps(3);
+        overflow: hidden;
+
+        &.open {
+            transform: translateX(0);
+        }
+
+        // Раскладка как в реальном чате: лента сообщений сверху (прокрутка),
+        // блок отправки шифровки прижат к низу. Через ::ng-deep и независимо
+        // от ширины вьюпорта: drawer может висеть при любом экране, где
+        // включён мобильный layout.
+        ::ng-deep app-game-flow-panel {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            border-top: none;
+            border-bottom: none;
+        }
+
+        // ВАЖНО: только wrapper панели через direct-child от её хоста —
+        // у чипов журнала в log-item СВОЙ класс .container (коллизия имён),
+        // и общий .container-erule ломал grid чипа «слово+счётчик»
+        &.flow-drawer ::ng-deep app-game-flow-panel > .container {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            max-width: none;
+            margin: 0;
+            padding: 0.7rem 0.6rem 0.6rem;
+        }
+
+        // специфичность: компонентное правило .container[_ng] .spymaster-controls[_ng]
+        // весит (0,4,0) — одиночный .flow-drawer[_ng] (0,3,0) его проигрывал,
+        // поэтому двойной класс + путь через .container => (0,5,0)
+        &.flow-drawer ::ng-deep .container .game-log {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            padding: 0 0.2rem;
+
+            .messages-area {
+                flex: 1 1 auto;
+                min-height: 0;
+                max-height: none;
+                overflow-y: auto;
+                padding-right: 0.3rem;
+            }
+        }
+
+        &.flow-drawer ::ng-deep .container .spymaster-controls {
+            flex: 0 0 auto;
+            // отступ после разделителя: небольшой зазор от линии к блоку отправки
+            padding: 1.1rem 0.2rem 0.2rem;
+            // разделитель — тот же светлый полупрозрачный, что и в шапке
+            border-top: 3px solid rgba(232, 230, 240, 0.2);
+
+            // в drawer'е кнопка отправки на всю ширину — как в чат-компоузере
+            button {
+                width: 100%;
+            }
         }
     }
 
-    .grid-container {
-        padding: 0.5rem;
-        max-width: min(1100px, calc((100dvh - 240px) * 2.2));
+    .drawer-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 940;
+        background-color: rgba(20, 18, 31, 0.55);
+    }
+
+    .drawer-close {
+        display: flex;
+        position: absolute;
+        top: 0.4rem;
+        right: 0.4rem;
+        z-index: 1;
     }
 }
 
@@ -213,57 +385,5 @@ mat-toolbar {
         .stat .games-played {
             display: none;
         }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Телефоны в горизонтальной ориентации: доска слева, панель хода справа
-// ---------------------------------------------------------------------------
-
-@media (orientation: landscape) and (max-height: 560px) and (min-width: 700px) {
-    :host {
-        grid-template-columns: minmax(0, 1fr) 300px;
-        grid-template-rows: auto auto minmax(0, 1fr);
-    }
-
-    mat-toolbar {
-        grid-column: 1 / 3;
-        grid-row: 1;
-        height: 48px;
-
-        .mat-button {
-            font-size: 8px;
-            padding: 0 0.45rem;
-            min-width: unset;
-        }
-
-        .stat {
-            font-size: 12px;
-
-            div {
-                margin-left: 0.5rem;
-            }
-        }
-    }
-
-    .progress {
-        grid-column: 1 / 3;
-        grid-row: 2;
-    }
-
-    .grid-container {
-        grid-column: 1;
-        grid-row: 3;
-        align-self: center;
-        max-width: min(1100px, calc((100dvh - 120px) * 2.2));
-        padding: 0.5rem;
-    }
-
-    app-game-flow-panel {
-        grid-column: 2;
-        grid-row: 3;
-        overflow-y: auto;
-        border-top: none;
-        border-left: #14121f 4px solid;
     }
 }

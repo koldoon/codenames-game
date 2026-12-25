@@ -51,6 +51,25 @@ export class PageBoardComponent implements OnInit, OnDestroy, AfterViewInit {
     /** Подсказка «поверни телефон» в портретной ориентации dismiss-ится юзером */
     rotateDismissed = false;
 
+    /** Выдвижная панель «Вести из Центра» на узких экранах (кнопка в шапке) */
+    logOpen = false;
+    /** Непрочитанные сообщения для бейджа-индикатора на кнопке в шапке */
+    unreadCount = 0;
+    private knownLogLength = 0;
+
+    toggleLog() {
+        this.logOpen ? this.closeLog() : this.openLog();
+    }
+
+    openLog() {
+        this.logOpen = true;
+        this.unreadCount = 0;
+    }
+
+    closeLog() {
+        this.logOpen = false;
+    }
+
     ngOnInit(): void {
         this.activatedRoute.paramMap
             .subscribe(value => {
@@ -65,6 +84,12 @@ export class PageBoardComponent implements OnInit, OnDestroy, AfterViewInit {
                 filter(value => value != null))
             .subscribe(value => {
                 this.game = value;
+                // Бейдж непрочитанного: растёт, пока панель закрыта;
+                // при открытии обнуляется (см. openLog)
+                const logLen = value.log ? value.log.length : 0;
+                if (logLen > this.knownLogLength && !this.logOpen)
+                    this.unreadCount += logLen - this.knownLogLength;
+                this.knownLogLength = logLen;
                 this.cd.markForCheck();
             });
 

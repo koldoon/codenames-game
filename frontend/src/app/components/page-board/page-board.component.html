@@ -1,6 +1,6 @@
 <mat-toolbar>
     <button mat-button color="primary" (click)="onCopyGameLinkClick()">Ссылка на игру</button>
-    <button mat-button color="accent" (click)="onNewGameClick()">Создать новую игру</button>
+    <button mat-button color="accent" (click)="onNewGameClick()">Создать игру</button>
 
     <div class="delimiter"></div>
 
@@ -11,6 +11,25 @@
     </div>
 
     <div><!-- spacer --></div>
+
+    <!-- Кнопка панели «Вести из Центра»: на широких экранах панель инлайн,
+         кнопка скрыта (CSS); на узких — открывает выдвижной drawer.
+         Бейдж — непрочитанные сообщения, как в мессенджерах -->
+    <button class="log-toggle" mat-icon-button (click)="toggleLog()" aria-label="Вести из Центра">
+        <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+            <g fill="#c9c6d9">
+                <rect x="2" y="2" width="12" height="8"/>
+                <rect x="4" y="10" width="2" height="2"/>
+                <rect x="2" y="12" width="2" height="2"/>
+            </g>
+            <g fill="#262b45">
+                <rect x="4" y="5" width="2" height="2"/>
+                <rect x="7" y="5" width="2" height="2"/>
+                <rect x="10" y="5" width="2" height="2"/>
+            </g>
+        </svg>
+        <span class="unread-badge" *ngIf="unreadCount > 0">{{unreadCount > 9 ? '9+' : unreadCount}}</span>
+    </button>
 
     <button class="refresh" mat-icon-button (click)="onHelpClick()" aria-label="Правила игры">
         <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
@@ -55,10 +74,26 @@
     </mat-grid-list>
 </div>
 
-<app-game-flow-panel
-    [game]="game"
-    [playerType]="playerType">
-</app-game-flow-panel>
+<!-- На широких экранах wrapper прозрачен для layout (display: contents),
+     панель лежит в своей grid-строке как раньше; на узких — выдвижной drawer -->
+<div class="flow-drawer" [class.open]="logOpen">
+    <app-game-flow-panel
+        [game]="game"
+        [playerType]="playerType">
+    </app-game-flow-panel>
+    <button class="drawer-close" mat-icon-button (click)="closeLog()" aria-label="Закрыть панель">
+        <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+            <g fill="#e8e6f0">
+                <rect x="3" y="3" width="2" height="2"/><rect x="11" y="3" width="2" height="2"/>
+                <rect x="5" y="5" width="2" height="2"/><rect x="9" y="5" width="2" height="2"/>
+                <rect x="7" y="7" width="2" height="2"/>
+                <rect x="5" y="9" width="2" height="2"/><rect x="9" y="9" width="2" height="2"/>
+                <rect x="3" y="11" width="2" height="2"/><rect x="11" y="11" width="2" height="2"/>
+            </g>
+        </svg>
+    </button>
+</div>
+<div class="drawer-backdrop" *ngIf="logOpen" (click)="closeLog()"></div>
 
 <!-- Подсказка для портретной ориентации телефона: игра рассчитана на горизонтальный экран -->
 <div class="rotate-hint" *ngIf="!rotateDismissed">
