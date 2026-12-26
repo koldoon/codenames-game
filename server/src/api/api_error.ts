@@ -2,9 +2,11 @@ export enum ErrorCode {
     GameIsFinished,
     UncoverNotAllowed,
     WrongSpymasterHint,
-    GameNotFound,
+    RoomNotFound,
     AgentNotFound,
     DictionaryNotFound,
+    NoActiveGame,
+    GameNotFinished,
 }
 
 /**
@@ -16,7 +18,9 @@ export enum ErrorCode {
 export const ErrorMessage: Record<number, string> = {
     [ErrorCode.UncoverNotAllowed]: 'Agent is already uncovered or game or move is finished or not yet inited',
     [ErrorCode.GameIsFinished]: 'Game is finished',
-    [ErrorCode.GameNotFound]: 'Game not found',
+    [ErrorCode.RoomNotFound]: 'Room not found',
     [ErrorCode.AgentNotFound]: 'Agent not found',
     [ErrorCode.DictionaryNotFound]: 'Dictionary not found',
+    [ErrorCode.NoActiveGame]: 'No active game in the room',
+    [ErrorCode.GameNotFinished]: 'Current game is not finished yet',
 };

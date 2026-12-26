@@ -19,17 +19,17 @@ export class PageJoinComponent implements OnInit {
         private location: Location,
         private clipboard: Clipboard) { }
 
-    gameId = '';
+    roomId = '';
 
     ngOnInit(): void {
         this.activatedRoute.paramMap.subscribe(value => {
-            this.gameId = value.get('gameId');
+            this.roomId = value.get('roomId');
         });
     }
 
     async onCopyLinkClick(event: MouseEvent) {
         event.preventDefault();
-        await this.clipboard.copy(this.navigation.getJoinLink(this.gameId));
+        await this.clipboard.copy(this.navigation.getJoinLink(this.roomId));
         this.snackBar.open('Ссылка скопирована в буфер обмена.', 'Огонь!', {
             horizontalPosition: 'center',
             duration: 3000
@@ -37,11 +37,11 @@ export class PageJoinComponent implements OnInit {
     }
 
     async onJoinAsCaptainClick() {
-        await this.navigation.toGameBoard(this.gameId, PlayerType.Spymaster);
+        await this.navigation.toRoomBoard(this.roomId, PlayerType.Spymaster);
     }
 
     async onJoinAsTeammateClick() {
-        await this.navigation.toGameBoard(this.gameId, PlayerType.Regular);
+        await this.navigation.toRoomBoard(this.roomId, PlayerType.Regular);
     }
 
     async onBackClick() {

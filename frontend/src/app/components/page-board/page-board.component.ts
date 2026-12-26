@@ -10,7 +10,7 @@ import { PlayerType } from '../../../../../server/src/api/player_type';
 import { bindClass } from '../../../../../server/src/core/bind_class';
 import { Agent } from '../../../../../server/src/model/agent';
 import { AppRoutingNavigationService } from '../../app-routing-navigation.service';
-import { GameService } from '../../services/game.service';
+import { RoomService } from '../../services/room.service';
 import { HttpLoadingStatusService } from '../../services/http-loading-status.service';
 import { NewGameConfirmPopupComponent } from './new-game-confirm-popup/new-game-confirm-popup.component';
 
@@ -23,7 +23,7 @@ import { NewGameConfirmPopupComponent } from './new-game-confirm-popup/new-game-
 export class PageBoardComponent implements OnInit, OnDestroy, AfterViewInit {
     constructor(
         public httpLoadingStatusService: HttpLoadingStatusService,
-        public gameService: GameService,
+        public roomService: RoomService,
         private navigation: AppRoutingNavigationService,
         private activatedRoute: ActivatedRoute,
         private cd: ChangeDetectorRef,
@@ -40,7 +40,7 @@ export class PageBoardComponent implements OnInit, OnDestroy, AfterViewInit {
     game = <GameStatus> {
         blueLeft: 0,
         redLeft: 0,
-        gameInChain: 0,
+        gameInRoom: 0,
         log: [],
         move: {}
     };
@@ -74,11 +74,11 @@ export class PageBoardComponent implements OnInit, OnDestroy, AfterViewInit {
         this.activatedRoute.paramMap
             .subscribe(value => {
                 this.playerType = Number(value.get('playerType'));
-                this.gameService.joinGame(value.get('gameId'), this.playerType);
+                this.roomService.joinRoom(value.get('roomId'), this.playerType);
                 this.cd.markForCheck();
             });
 
-        this.gameService.game
+        this.roomService.game
             .pipe(
                 takeUntil(this.destroy$),
                 filter(value => value != null))
@@ -93,7 +93,7 @@ export class PageBoardComponent implements OnInit, OnDestroy, AfterViewInit {
                 this.cd.markForCheck();
             });
 
-        this.gameService.playersCount
+        this.roomService.playersCount
             .pipe(takeUntil(this.destroy$))
             .subscribe(value => {
                 this.playersCount = value;
@@ -111,29 +111,34 @@ export class PageBoardComponent implements OnInit, OnDestroy, AfterViewInit {
     }
 
     onCopyGameLinkClick() {
-        this.clipboard.copy(this.navigation.getJoinLink(this.gameService.gameId));
+        this.clipboard.copy(this.navigation.getJoinLink(this.roomService.roomId));
         this.snackBar.open('Ссылка скопирована в буфер обмена', 'Огонь!', { duration: 2000 });
     }
 
     onUncoverClick(index: number) {
-        this.gameService.uncoverAgent(index);
+        this.roomService.uncoverAgent(index);
     }
 
     onNewGameClick() {
-        if (this.gameService.game.value.isFinished) {
-            this.createNewLinkedGame();
+        if (this.roomService.game.value.isFinished) {
+            this.startNewGameInRoom();
         }
         else {
             const dialogRef = this.dialog.open(NewGameConfirmPopupComponent, {});
             dialogRef.afterClosed().subscribe(value => {
                 if (value === 1)
-                    this.createNewLinkedGame();
+                    this.startNewGameInRoom();
             });
         }
     }
 
-    createNewLinkedGame() {
-        this.navigation.toNewGame();
+    /**
+     * The next round starts inside the same room: the board is reset
+     * in place via the "game:started" push — no navigation, the link
+     * stays the same (rooms architecture, docs/technical/16).
+     */
+    startNewGameInRoom() {
+        this.roomService.startNewGame();
     }
 
     ngAfterViewInit(): void {

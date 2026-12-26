@@ -14,6 +14,7 @@
     "target": "es2017",
     "sourceMap": true,
     "incremental": true,
+    "skipLibCheck": true,
     "lib": [
       "es2017"
     ],

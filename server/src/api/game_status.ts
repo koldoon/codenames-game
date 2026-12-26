@@ -13,5 +13,6 @@ export interface GameStatus {
     blueLeft: number;
     isFinished: boolean;
     log: GameEvent[];
-    gameInChain: number;
+    /** Number of the round inside the room (1-based) */
+    gameInRoom: number;
 }

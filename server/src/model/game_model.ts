@@ -28,35 +28,13 @@ export class GameModel {
     lastModified = new Date();
 
     /**
-     * If this game is chained from another,
-     * this will be a link to root game
+     * Number of the game inside its room (1-based).
+     * Set by RoomsService when the game is started.
      */
-    rootGame: GameModel;
-
-    /**
-     * In case of root game model (when this is root)
-     * "lastGame" holds a link to currently playing
-     * descendant game
-     */
-    lastGame: GameModel;
-
-    /**
-     * Counter of games in chain
-     * @type {number}
-     */
-    gameInChain = 1;
+    indexInRoom = 0;
 
     constructor() {
         bindClass(this);
-        this.rootGame = this.lastGame = this;
-    }
-
-    getActiveGame(): GameModel {
-        return this.rootGame.lastGame;
-    }
-
-    getMainGame(): GameModel {
-        return this.rootGame;
     }
 
     init(names: string[]) {

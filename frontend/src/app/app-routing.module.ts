@@ -13,15 +13,25 @@ const routes: Routes = [
     { path: 'start', component: PageStartComponent },
     { path: 'rules', component: PageRulesComponent },
     {
-        path: 'game/new',
+        path: 'room/new',
         component: PageNewGameComponent,
         resolve: {
             dictionaries: DictionariesResolve
         }
     },
-    { path: 'game/:gameId', redirectTo: 'game/:gameId/join', pathMatch: 'full' },
-    { path: 'game/:gameId/join', component: PageJoinComponent },
-    { path: 'game/:gameId/player/:playerType/board', component: PageBoardComponent },
+    { path: 'room/:roomId', redirectTo: 'room/:roomId/join', pathMatch: 'full' },
+    { path: 'room/:roomId/join', component: PageJoinComponent },
+    { path: 'room/:roomId/player/:playerType/board', component: PageBoardComponent },
+
+    // Old "games chain" links are obsolete: the architecture was replaced
+    // with rooms (see docs/technical/16-rooms-and-socketio.md, decision #1).
+    // Explicit shapes instead of a "game/**" wildcard: Angular 9 does not
+    // match wildcard segments inside a prefixed path.
+    { path: 'game', redirectTo: 'error/404', pathMatch: 'full' },
+    { path: 'game/:gameId', redirectTo: 'error/404', pathMatch: 'full' },
+    { path: 'game/:gameId/join', redirectTo: 'error/404', pathMatch: 'full' },
+    { path: 'game/:gameId/player/:playerType/board', redirectTo: 'error/404', pathMatch: 'full' },
+
     { path: 'error/:code', component: PageErrorComponent },
     { path: '**', redirectTo: 'start' }
 ];

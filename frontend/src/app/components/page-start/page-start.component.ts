@@ -12,7 +12,7 @@ export class PageStartComponent {
         private navigation: AppRoutingNavigationService) { }
 
     onCreateGameClick() {
-        this.navigation.toNewGame();
+        this.navigation.toNewRoom();
     }
 
     onRulesClick() {

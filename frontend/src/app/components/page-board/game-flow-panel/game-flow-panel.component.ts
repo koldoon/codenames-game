@@ -5,7 +5,7 @@ import { PlayerType } from '../../../../../../server/src/api/player_type';
 import { Side } from '../../../../../../server/src/model/agent_side';
 import { GameEventKind } from '../../../../../../server/src/model/game_log_item';
 import { PlayerSide } from '../../../../../../server/src/model/player_side';
-import { GameService } from '../../../services/game.service';
+import { RoomService } from '../../../services/room.service';
 
 export interface LogItem {
     text: string;
@@ -21,7 +21,7 @@ export interface LogItem {
 })
 export class GameFlowPanelComponent {
     constructor(
-        private gameService: GameService,
+        private roomService: RoomService,
         private cd: ChangeDetectorRef) {
     }
 
@@ -49,7 +49,7 @@ export class GameFlowPanelComponent {
     }
 
     async onSendClick() {
-        await this.gameService.sendHint(this.messageControl.value);
+        await this.roomService.sendHint(this.messageControl.value);
 
         this.messageControl.patchValue('');
         this.cd.markForCheck();

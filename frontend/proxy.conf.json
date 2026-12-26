@@ -3,8 +3,8 @@
     "target": "http://127.0.0.1:4000/",
     "secure": false
   },
-  "/api/stream/*": {
-    "target": "ws://127.0.0.1:4000/",
+  "/socket.io/*": {
+    "target": "http://127.0.0.1:4000/",
     "secure": false,
     "ws": true
   }

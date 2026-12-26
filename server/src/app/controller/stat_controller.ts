@@ -1,16 +1,16 @@
 import { Application, Router } from 'express';
+import * as ms from 'pretty-ms';
 import { bindClass } from '../../core/bind_class';
 import { asyncJson } from '../../core/express/async_json';
 import { OnApplicationInit } from '../../core/on_application_init';
-import { GamesGateway } from '../service/games_gateway';
-import { GamesService } from '../service/games_service';
-import * as ms from 'pretty-ms';
+import { RoomsGateway } from '../service/rooms_gateway';
+import { RoomsService } from '../service/rooms_service';
 
 export class StatController implements OnApplicationInit {
     constructor(
         private app: Application,
-        private gamesGateway: GamesGateway,
-        private gamesService: GamesService,
+        private roomsGateway: RoomsGateway,
+        private roomsService: RoomsService,
         private version: string) {
         bindClass(this);
     }
@@ -26,8 +26,8 @@ export class StatController implements OnApplicationInit {
 
     private async getServerStatistics() {
         return {
-            clientsConnected: this.gamesGateway.clientsCount,
-            totalGamesPlayed: this.gamesService.totalGamesPlayed,
+            clientsConnected: this.roomsGateway.clientsCount,
+            totalGamesPlayed: this.roomsService.totalGamesPlayed,
             upTime: ms(Date.now() - this.startedAt),
             version: this.version
         }

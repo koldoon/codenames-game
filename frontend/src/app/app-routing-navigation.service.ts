@@ -14,20 +14,20 @@ export class AppRoutingNavigationService {
         this.router.navigate(['start']);
     }
 
-    toNewGame() {
-        this.router.navigate(['game/new']);
+    toNewRoom() {
+        this.router.navigate(['room/new']);
     }
 
     toRules() {
         this.router.navigate(['rules']);
     }
 
-    toJoinGame(gameId: string) {
-        this.router.navigate(['game', gameId, 'join']);
+    toRoomJoin(roomId: string) {
+        this.router.navigate(['room', roomId, 'join']);
     }
 
-    toGameBoard(gameId: string, playerType: PlayerType) {
-        this.router.navigate(['game', gameId, 'player', playerType, 'board']);
+    toRoomBoard(roomId: string, playerType: PlayerType) {
+        this.router.navigate(['room', roomId, 'player', playerType, 'board']);
     }
 
     toError(code: number) {
@@ -35,7 +35,7 @@ export class AppRoutingNavigationService {
     }
 
 
-    getJoinLink(gameId: string) {
-        return `${window.location.origin}/game/${gameId}/join`;
+    getJoinLink(roomId: string) {
+        return `${window.location.origin}/room/${roomId}/join`;
     }
 }

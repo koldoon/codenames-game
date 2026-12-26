@@ -1,8 +1,8 @@
 import * as compression from 'compression';
 import * as express from 'express';
-import * as express_ws from 'express-ws';
 import * as fs from 'fs';
 import * as helmet from 'helmet';
+import * as http from 'http';
 import * as path from 'path';
 import { config } from '../config';
 import { ExpressRequestContext } from '../core/express/context/express_request_context';
@@ -15,11 +15,12 @@ import { appRoot } from '../root';
 import { DictionariesController } from './controller/dictionaries_controller';
 import { ErrorsController } from './controller/errors_controller';
 import { FrontendController } from './controller/frontend_controller';
-import { GamesController } from './controller/games_controller';
 import { NotFoundController } from './controller/not_found_controller';
 import { StatController } from './controller/stat_controller';
-import { GamesGateway } from './service/games_gateway';
-import { GamesService } from './service/games_service';
+import { DictionariesService } from './service/dictionaries_service';
+import { InMemoryRoomStore } from './service/room_store';
+import { RoomsGateway } from './service/rooms_gateway';
+import { RoomsService } from './service/rooms_service';
 import expressRequestIdMiddleware = request_id_middleware.expressRequestIdMiddleware;
 
 export class Application {
@@ -42,14 +43,17 @@ export class Application {
 
         // Build application context respecting dependencies
         const app = express();
-        const ws = express_ws(app);
+
+        // Socket.io attaches to the plain http server (websocket + polling)
+        const httpServer = http.createServer(app);
 
         const requestContext = new ExpressRequestContext<RequestContextData>();
-        const gamesService = new GamesService();
-        const gamesGateway = new GamesGateway(ws.app, gamesService);
-        const gamesController = new GamesController(app, gamesService);
-        const dictionariesController = new DictionariesController(app, gamesService);
-        const statController = new StatController(app, gamesGateway, gamesService, this.version);
+        const dictionariesService = new DictionariesService();
+        const roomStore = new InMemoryRoomStore(path.join(appRoot, '../data/rooms.json'));
+        const roomsService = new RoomsService(dictionariesService, roomStore);
+        const roomsGateway = new RoomsGateway(httpServer, roomsService);
+        const dictionariesController = new DictionariesController(app, dictionariesService);
+        const statController = new StatController(app, roomsGateway, roomsService, this.version);
         const frontendController = new FrontendController(app);
         const notFoundController = new NotFoundController(app);
         const errorsController = new ErrorsController(app);
@@ -63,17 +67,17 @@ export class Application {
             .use(expressLogMiddleware(req => requestContext.get(req).uid));
 
         await this.initModules(
-            gamesService,
-            gamesController,
+            dictionariesService,
+            roomsService,
+            roomsGateway,
             dictionariesController,
-            gamesGateway,
             statController,
             notFoundController,
             frontendController,
             errorsController
         );
 
-        await app.listen(Number(this.port), '0.0.0.0');
+        await new Promise<void>(resolve => httpServer.listen(Number(this.port), '0.0.0.0', resolve));
     }
 
     private async initModules(...args: OnApplicationInit[]) {

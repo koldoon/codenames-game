@@ -35,7 +35,7 @@ import { PageNewGameComponent } from './components/page-new-game/page-new-game.c
 import { PageRulesComponent } from './components/page-rules/page-rules.component';
 import { DictionariesResolve } from './services/dictionaries.resolve';
 import { DictionariesService } from './services/dictionaries.service';
-import { GameService } from './services/game.service';
+import { RoomService } from './services/room.service';
 import { HttpLoadingStatusInterceptor } from './services/http-loading-status.interceptor';
 import { HttpLoadingStatusService } from './services/http-loading-status.service';
 import { SpymasterHintInput } from './components/page-board/game-flow-panel/spymaster-form-field/spymaster-hint-input.component';
@@ -83,7 +83,7 @@ import { SpymasterHintInput } from './components/page-board/game-flow-panel/spym
         { provide: HTTP_INTERCEPTORS, multi: true, useClass: HttpLoadingStatusInterceptor },
         DictionariesResolve,
         DictionariesService,
-        GameService,
+        RoomService,
         HttpLoadingStatusService,
         AppRoutingNavigationService
     ],

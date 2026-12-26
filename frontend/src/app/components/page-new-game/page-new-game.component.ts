@@ -4,7 +4,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { DictionaryDescription } from '../../../../../server/src/api/dictionary_description';
 import { AppRoutingNavigationService } from '../../app-routing-navigation.service';
 import { DictionariesService } from '../../services/dictionaries.service';
-import { GameService } from '../../services/game.service';
+import { RoomService } from '../../services/room.service';
 
 @Component({
     selector: 'app-page-dictionaries',
@@ -17,7 +17,7 @@ export class PageNewGameComponent implements OnInit {
         private snackBar: MatSnackBar,
         private navigation: AppRoutingNavigationService,
         private location: Location,
-        private gamesService: GameService) {
+        private roomService: RoomService) {
     }
 
     dictionaries: DictionaryDescription[] = [];
@@ -27,8 +27,8 @@ export class PageNewGameComponent implements OnInit {
     }
 
     onDictionarySelect(index: number) {
-        this.gamesService.createNewGame(index)
-            .then(value => this.navigation.toJoinGame(value.gameId))
+        this.roomService.createRoom(index)
+            .then(roomId => this.navigation.toRoomJoin(roomId))
             .catch(reason => this.snackBar.open('Что-то пошло не так...', 'Тваю ж мать!', { duration: 5000 }));
     }
 
