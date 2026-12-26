@@ -4,7 +4,8 @@
 
 # context should be "dist"
 
-FROM mhart/alpine-node:slim-12
+# Node 26 «Lithium» (LTS): официальный образ вместо deprecated mhart/alpine-node
+FROM node:26-alpine
 WORKDIR /svc/codenames
 ADD . /svc/codenames/
 ENTRYPOINT node ./server/main.js

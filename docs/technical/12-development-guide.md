@@ -2,9 +2,9 @@
 
 ## 12.1. Предусловия
 
-- Node.js: для сборки Angular 9 — версия 12–13 (как в Docker) либо обход
-  `NODE_OPTIONS=--openssl-legacy-provider` на новых Node (сервер на новых Node работает —
-  проверено на Node 24).
+- Node.js: **прод и CI — Node 26** (`node:26-alpine`); Angular 9 (webpack 4) на
+  Node ≥ 17 собирается только с `NODE_OPTIONS=--openssl-legacy-provider` (проверено
+  на Node 24 и Node 26); серверные тесты/сборка на Node 26 — проверено.
 - npm (lock-файлы есть для server/; корневой и frontend lock'ов фактически нет —
   `frontend/package-lock.json` удалён в рабочем дереве, корневой пустой).
 - Тесты сервера: `ts-jest@^29` + `jest@^29` установлены, запуск — `npm test` из `server/`
@@ -148,7 +148,7 @@ Angular-стиль: файлы компонентов `*.component.ts`, серв
   дублируются в компонентных SCSS (agent-card, page-board, game-flow-panel, log-item,
   page-join, page-new-game) — менять согласованно.
 - Сборка на Node ≥ 17: `NODE_OPTIONS=--openssl-legacy-provider npx ng build --prod`
-  (проверено на Node 24; на Node 12 — как в Docker — флаг не нужен).
+  (проверено на Node 24 и Node 26 — как в Docker/CI).
 
 ## 12.5. Грабли (главные источники боли)
 

@@ -25,7 +25,7 @@
 | B3 | 🟠 `npm run docker` / `build-docker` падают: `docker build ... dist` ищет `dist/Dockerfile`, которого нет | корневой `package.json`, содержимое `dist/` | `docker build -f dockerfile -t codenames-game dist` после `npm run build` |
 | B4 | ~~🟠 Frontend-цели `test`/`e2e`/частично `lint` нерабочи~~ **исправлено, кроме e2e** (ветки `tests` + `lint-and-specs`): восстановлены `karma.conf.js`, `tsconfig.spec.json`, architect-цели `test` и `lint` в `angular.json` (из lint-таргета убран несуществующий `e2e/tsconfig.json`); `npm test` / `npm run test:ci` / `ng lint` работают. `e2e`/protractor не восстанавливались (осознанно) | `frontend/angular.json`, `frontend/karma.conf.js` | e2e — не восстанавливался |
 | B5 | ~~🟡 `TEST_URL` в тестах по умолчанию `localhost:3000`, а сервер по умолчанию на 8095~~ **исправлено** (ветка `tests`): `game.test.ts` удалён; новые тесты поднимают сервер сами на эфемерном порту 127.0.0.1 | `server/test/helpers/test-app.ts` | — |
-| B6 | 🟡 Angular 9 (webpack 4) не собирается на Node ≥17 без `--openssl-legacy-provider` | версии в `frontend/package.json`; проверка на Node 24 | Node 12–13 (как в Docker) или NODE_OPTIONS |
+| B6 | 🟡 Angular 9 (webpack 4) не собирается на Node ≥17 без `--openssl-legacy-provider` | версии в `frontend/package.json`; проверка на Node 24 и Node 26 | `NODE_OPTIONS=--openssl-legacy-provider` (зашит в `dockerfile.staged` и CI) |
 
 ## 14.3. Дефекты кода (конкретные)
 
@@ -60,7 +60,7 @@
 | # | Что | Версия | Комментарий |
 |---|---|---|---|
 | E1 | 🔴 Angular 9 | 9.1.3 (2020) | давно EOL; обновления Angular 9→19 нетронуты (dependabot-ветки заброшены) |
-| E2 | 🟠 Node 12 в Docker-образах | `node:12`, `mhart/alpine-node:slim-12` | EOL; образы устарели |
+| E2 | ~~🟠 Node 12 в Docker-образах~~ **исправлено** (ветка `node-upgrade`, 2026-12-27): `node:26-alpine` (LTS «Lithium»), `engines: >=26` в `server/package.json`, CI на Node 26; проверено 46 тестами, 22/22 smoke, персистентностью и graceful-остановкой | `dockerfile`, `dockerfile.staged`, `.github/workflows/tests.yml` | — |
 | E3 | 🟠 tslint | ~6.1.2 | Angular официально рекомендовал переход на ESLint ещё в v9; `ng lint` использует tslint-билдер |
 | E4 | 🟠 express 4 / helmet 3 | — | мажорно устарели (express 5, helmet 7+); миграция нетривиальна (helmet API менялся). ws 7 удалён при переходе на socket.io 4 (актуален) |
 | E5 | 🟡 `rxjs@6` | сервер и клиент | rxjs 7+ изменил операторы/webSocket API |

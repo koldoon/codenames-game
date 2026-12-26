@@ -51,9 +51,8 @@ Ubuntu Condensed с `@font-face` в `ubuntu-condensed.css`. **Ни один SCSS
 - На бою развёрнут образ `codenames:latest` (сборка 2020-08-21) с версией **`39cc483-42`**,
   исходники которой отсутствуют в репозитории и на GitHub — см.
   [11 §11.10](11-infrastructure-and-deployment.md) и [14-technical-debt.md A6](14-technical-debt.md).
-- Docker-образы в репозитории строятся на базе `node:12` / `mhart/alpine-node:slim-12`
-  (устаревшие; см. [11-infrastructure-and-deployment.md](11-infrastructure-and-deployment.md) и
-  [14-technical-debt.md](14-technical-debt.md)).
+- Docker-образы в репозитории строятся на базе `node:26-alpine` (LTS «Lithium»;
+  см. [11-infrastructure-and-deployment.md](11-infrastructure-and-deployment.md))
 
 ## 9.5. Интеграции, которых нет (явно)
 

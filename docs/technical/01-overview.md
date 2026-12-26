@@ -66,7 +66,7 @@
 
 | Технология | Версия | Роль |
 |---|---|---|
-| Node.js | образы `node:12` / `mhart/alpine-node:slim-12` (Docker); локально проверено на Node 24 | рантайм |
+| Node.js | образ `node:26-alpine` (Docker, LTS «Lithium»); проверено на Node 26.15.1 | рантайм |
 | TypeScript | ^5.2.2 (в HEAD был ^3.9.3), target `es2017`, `strict: true` | язык |
 | Express | ^4.17.1 | HTTP-фреймворк, раздача статики и SPA-fallback |
 | socket.io | ^4.8.1 | realtime-транспорт (`/socket.io/`, websocket+polling, heartbeat) |

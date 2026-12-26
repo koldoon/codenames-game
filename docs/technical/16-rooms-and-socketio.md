@@ -169,8 +169,9 @@ interface RoomStore {
   вне скоупа). Фиксировано здесь как debt.
 - **Multi-instance не поддерживается**: io-комнаты и `RoomStore` in-memory; для
   LAN-приёмлемо; при росте — итерация 2 (БД) + адаптер socket.io redis (вне скоупа).
-- **node 12 runtime**: socket.io v4 официально требует node ≥ 10 — совместимо;
-  проверить es5/es2015-сборку Angular 9 с `socket.io-client` на билде.
+- **Рантайм Node 26** (`node:26-alpine`, с 2026-12-27): socket.io v4 официально
+  требует node ≥ 10 — совместимо; проверено 22/22 smoke-проверок протокола и
+  сборка Angular 9 с `socket.io-client` на Node 26 (см. [11-infrastructure](11-infrastructure-and-deployment.md)).
 - **Бандл**: +~40–60 КБ gz (решение 8).
 - **Тесты сервера** починены отдельной веткой `tests` (декабрь 2026): jest 29 + ts-jest,
   юнит-тесты `GameModel`/`RoomsService`, golden-тест wire-протокола (см.

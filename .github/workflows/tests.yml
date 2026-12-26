@@ -17,10 +17,9 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          # Тестовый тулинг (jest 29 / ts-jest 29) требует Node >= 14.15;
-          # прод-рантайм остаётся Node 12 (см. dockerfile) — совместимость
-          # с ним проверяется smoke-тестами при изменениях рантайма.
-          node-version: '20'
+          # Паритет с прод-рантаймом (node:26-alpine, см. dockerfile);
+          # jest 29 / ts-jest 29 engines допускают Node 26.
+          node-version: '26'
           cache: npm
           cache-dependency-path: server/package-lock.json
 
@@ -41,7 +40,8 @@ jobs:
         with:
           # Angular 9 (webpack 4) на Node ≥17 требует legacy-провайдера OpenSSL
           # (NODE_OPTIONS ниже); karma-chrome-launcher берёт Chrome из раннера.
-          node-version: '20'
+          # Версия паритетом с прод-рантаймом сервера (node:26-alpine).
+          node-version: '26'
 
       # frontend/package-lock.json в репозитории намеренно не отслеживается —
       # ставим через npm install (см. docs/technical/13-testing.md)

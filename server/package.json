@@ -5,6 +5,9 @@
   "author": "koldoon",
   "private": true,
   "license": "UNLICENSED",
+  "engines": {
+    "node": ">=26"
+  },
   "scripts": {
     "prebuild": "npx rimraf ../dist/server && npx rimraf ../dist/data",
     "build": "npx tsc && npx copy-node-modules ./ ../dist/server",

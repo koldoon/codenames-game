@@ -43,12 +43,14 @@ dist/
 
 Требования к Node для сборки:
 
-- сервер: TypeScript 5.2 собирается чем угодно от Node 12+; **проверено запуском на Node 24**;
-- Angular 9 (webpack 4): officially Node 10/12/13; на Node ≥ 17 сборка без обхода падает с
+- сервер: TypeScript 5.2 собирается чем угодно от Node 16+; **прод-рантайм — Node 26
+  «Lithium»** (`node:26-alpine`, `server/package.json` `engines: >=26`);
+  **проверено запуском на Node 26.15.1**: 46 юнит-тестов, 22/22 smoke-протокола
+  (host + docker-образ), SIGTERM-персистентность, graceful `docker stop`;
+- Angular 9 (webpack 4): на Node ≥ 17 сборка без обхода падает с
   `error:0308010C:digital envelope routines::unsupported` (OpenSSL 3, md4).
-  **Проверено 2026-12-25 на Node 24**: сборка успешна с
-  `NODE_OPTIONS=--openssl-legacy-provider npx ng build --prod` (~11 сек).
-  В Docker (Node 12) проблема отсутствует.
+  **Проверено на Node 24 и Node 26** (2026-12-27): сборка успешна с
+  `NODE_OPTIONS=--openssl-legacy-provider npx ng build --prod`.
 
 ## 11.4. Запуск
 
@@ -89,9 +91,11 @@ docker run -p 8095:8095 codenames-game
 docker run -p 8095:8095 -v $(pwd)/data-volume:/svc/codenames/data codenames-game
 ```
 
-`dockerfile.staged` — multi-stage: builder (node:12, npm install в обоих проектах,
-`npm run build`) → рантайм (`mhart/alpine-node:slim-12`, копируется только `dist/`,
+`dockerfile.staged` — multi-stage: builder (`node:26-alpine` +
+`NODE_OPTIONS=--openssl-legacy-provider`, npm install в обоих проектах,
+`npm run build`) → рантайм (`node:26-alpine`, копируется только `dist/`,
 `VOLUME /svc/codenames/data`, `ENTRYPOINT node ./server/main.js`, `EXPOSE 8095`).
+⚠ В живом флоу выкладки не используется; staged-сборка внутри Docker не верифицировалась.
 
 ### Docker (проблемные пути — задокументировано как есть)
 
@@ -250,14 +254,15 @@ docker run -p 8095:8095 -v $(pwd)/data-volume:/svc/codenames/data codenames-game
 Прод-контейнер пересоздан из образа, собранного из коммита `7ef91f6` (ветка master,
 запушена в origin). Фактическая процедура выкладки:
 
-1. **Сборка артефактов локально**: `npm run build` (Node 24; server: tsc +
-   `copy-node-modules` → `dist/server/node_modules`; frontend: `ng build --prod`).
+1. **Сборка артефактов локально**: `npm run build` (server: tsc +
+   `copy-node-modules` → `dist/server/node_modules`; frontend: `ng build --prod` —
+   на Node ≥ 17 с `NODE_OPTIONS=--openssl-legacy-provider`).
    `dist/` самодостаточен (≈26 МБ), поэтому образ собирается простым root-`dockerfile`
-   с контекстом `dist/`: `docker build -f dockerfile -t codenames:latest dist`.
-   ⚠ `dockerfile.staged` с текущим тулчейном **нерабочий**: builder `node:12` не парсит
-   TypeScript 5.2 (`Unexpected token '?'` на `npx tsc`) — builder нужно поднять до
-   node ≥ 16 (отдельная задача; рантайм `mhart/alpine-node:slim-12` при этом остаётся
-   валидным: скомпилированный код — ES2017, зависимости рантайма node-12-совместимы).
+   с контекстом `dist/`: `docker build -f dockerfile -t codenames:latest dist`
+   (базовый образ — `node:26-alpine`).
+   ⚠ `dockerfile.staged` исторически нерабочий (старый builder `node:12` не парсил
+   TypeScript 5.2); builder/runtime подняты до `node:26-alpine`, но staged-сборка
+   не верифицировалась — живой флоу: локальная сборка + `dockerfile`.
 2. **Бэкапы перед пересозданием**: старый образ etiqued как `codenames:backup-20200821`
    (`5f6efad234aa`); data-каталог старого контейнера снят в `/tmp/codenames-old-data`
    на shark (4 словаря + `games.json`).
@@ -272,7 +277,9 @@ docker run -p 8095:8095 -v $(pwd)/data-volume:/svc/codenames/data codenames-game
 5. **Проверки**: `/api/stat/info` → `version: "7ef91f6"`; лог — «games.json: Restored
    2 game(s)», словари (4 yaml) загружены из тома; index и ассеты персонажей — HTTP 200;
    через nginx по HTTPS с SNI `codenames.koldoon.ru` — 200 и та же версия.
-   Smoke-тест образа на node 12 (эмуляция amd64 на Mac + нативно на shark) — до выкладки.
+   Smoke-тест образа (протокол + персистентность) — до выкладки. 2026-12-27 проверено
+   на Node 26: host-запуск и образ `node:26-alpine` (22/22 проверки, graceful
+   `docker stop` ≈0.16 с с записью `rooms.json`, восстановление комнат после рестарта).
 6. **Откат** при необходимости: `docker stop codenames && docker rm codenames` (без `-v`,
    том сохраняется), затем запуск `codenames:backup-20200821` с тем же env и
    `-v codenames-data:/svc/codenames/data`; крайний случай — файлы из
