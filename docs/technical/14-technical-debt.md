@@ -13,7 +13,7 @@
 | A4 | 🟡 `rooms.json` — единственный снимок, не атомарная запись, без расписания | `InMemoryRoomStore.saveAll/loadAll` | Повреждение при падении в момент записи; между снимками — до часа комнат. Presence игроков не сохраняется (reconnect = новая сессия) |
 | A5 | 🟡 Значения `GameEventKind` зашиты в клиентах и в `rooms.json` (события) | `model/game_log_item.ts` | Изменение enum-ов ломает совместимость без миграции. (Старый `MessageKind` удалён вместе с ws-протоколом) |
 | A6 | 🔴 **Источник прод-сборки утерян**: версия `39cc483-42`, образ `codenames:latest` от 2020-08-21; коммита `39cc483` нет в истории и на GitHub (API 422), source maps без `sourcesContent`. Ближайший источник — ветка `origin/mongodb-support` + малые отличия (`BUILD_NUMBER`, `global_errors_logger`, перенос `api/*` → `model/*`); Mongo/rooms-код в образе инертен — игра работает in-memory, как описано в документации | `docker inspect codenames` и осмотр кода контейнера на хосте `shark` (проверка 2026-12-25, детали — [11 §11.10](11-infrastructure-and-deployment.md)) | Прод нельзя воспроизвести точно; пересборка из master теряет малые отличия; для пропатчивания прода работать по скомпилированному коду контейнера. **С 2026-12-26 прод собран из ветки `rooms-socketio`** — источник актуален, пункт остаётся как история |
-| A7 | 🟠 `socket.io-client` зажат на `4.5.4` | `frontend/package.json` | Последняя версия с d.ts, парсящимся TypeScript 3.8 (Angular 9). С 4.6 типы используют variadic tuple types (TS ≥ 4.0). Обновление клиента блокировано апгрейдом Angular/TS; протокол v4 совместим, риск минимальный |
+| A7 | 🟠 Клиент socket.io приложения зажат на `4.5.4` (установлен под алиасом `socket.io-client-app`) | `frontend/package.json` | Последняя версия с d.ts, парсящимся TypeScript 3.8 (Angular 9). С 4.6 типы используют variadic tuple types (TS ≥ 4.0). Обновление клиента блокировано апгрейдом Angular/TS; протокол v4 совместим, риск минимальный. Алиас обязателен: верхнее имя `socket.io-client` в node_modules принадлежит клиентскому бандлу karma (socket.io 2.1.1) — см. [12-development-guide §12.5](12-development-guide.md) |
 | A8 | 🟡 `skipLibCheck: true` в серверном tsconfig | `server/tsconfig.json` | Добавлен при переходе на socket.io (типы engine.io рассчитаны на свежий `@types/node`, чем 12). Скрывает ошибки типизации в `.d.ts` зависимостей |
 
 ## 14.2. Сломанные / нерабочие места (проверено)
@@ -23,7 +23,7 @@
 | B1 | ~~🔴 Тесты сервера не запускаются: `jest.config.js` требует `preset: 'ts-jest'`, но `ts-jest` удалён из devDependencies~~ **исправлено** (ветка `tests`): `ts-jest@^29` + `@types/jest@^29` установлены, `npm test` работает | `server/package.json`, `server/test/` | — |
 | B2 | 🔴 `docker-compose.yaml` нерабочий: context `.` + `dockerfile` с `ADD .` и `ENTRYPOINT node ./server/main.js` — пути не существуют в исходниках | `docker-compose.yaml`, `dockerfile` | использовать `dockerfile.staged` |
 | B3 | 🟠 `npm run docker` / `build-docker` падают: `docker build ... dist` ищет `dist/Dockerfile`, которого нет | корневой `package.json`, содержимое `dist/` | `docker build -f dockerfile -t codenames-game dist` после `npm run build` |
-| B4 | 🟠 Frontend-цели `test`/`e2e`/частично `lint` нерабочи: нет `karma.conf.js`, `tsconfig.spec.json`, `protractor.conf.js`, нет architect-цели `test` в `angular.json` | `frontend/angular.json`, `frontend/package.json` | не используются; при необходимости — восстановить конфиги |
+| B4 | ~~🟠 Frontend-цели `test`/`e2e`/частично `lint` нерабочи~~ **частично исправлено** (ветка `tests`): восстановлены `karma.conf.js`, `tsconfig.spec.json`, architect-цель `test` в `angular.json` — модульные тесты работают (`npm test` / `npm run test:ci`); `e2e`/protractor и `lint` (`e2e/tsconfig.json`) по-прежнему нерабочи | `frontend/angular.json`, `frontend/karma.conf.js` | e2e — не восстанавливались (осознанно) |
 | B5 | ~~🟡 `TEST_URL` в тестах по умолчанию `localhost:3000`, а сервер по умолчанию на 8095~~ **исправлено** (ветка `tests`): `game.test.ts` удалён; новые тесты поднимают сервер сами на эфемерном порту 127.0.0.1 | `server/test/helpers/test-app.ts` | — |
 | B6 | 🟡 Angular 9 (webpack 4) не собирается на Node ≥17 без `--openssl-legacy-provider` | версии в `frontend/package.json`; проверка на Node 24 | Node 12–13 (как в Docker) или NODE_OPTIONS |
 
@@ -101,5 +101,7 @@
 6. **Роль `uncovered` у Regular не передаётся в `GameStatus`** (поле отсутствует), а в push
    `game:event` вычисляется как `playerType === Spymaster` — при добавлении третьего
    представления легко рассинхронизировать.
-7. **`socket.io-client` pinned на `4.5.4`** (см. A7): `^4.x` в package.json сломает сборку —
-   типы 4.6+ не парсятся TypeScript 3.8 Angular 9.
+7. **Клиент socket.io приложения pinned на `4.5.4` под алиасом `socket.io-client-app`**
+   (см. A7): `^4.x` сломает сборку (типы 4.6+ не парсятся TypeScript 3.8 Angular 9),
+   а переименование импорта в `socket.io-client` сломает тесты karma (клиент EIO=4
+   против сервера EIO=3) — см. [13-testing §13.3](13-testing.md).

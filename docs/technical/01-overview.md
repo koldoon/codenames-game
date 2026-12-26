@@ -93,7 +93,7 @@ git-коммит в `dist/server/version`.
 | Angular Material + CDK | ^9.2.1 | UI-кит (карты, тулбар, snack-bar, dialog, grid-list) |
 | TypeScript | ~3.8.3 | язык (отличается от серверного!) |
 | rxjs | ~6.5.5 | `BehaviorSubject`, debounce/distinct для индикатора соединения |
-| socket.io-client | 4.5.4 (pin!) | realtime-клиент; 4.6+ не собирается на TypeScript 3.8 (типы с variadic tuple types) |
+| socket.io-client-app (алиас `socket.io-client`) | 4.5.4 (pin!) | realtime-клиент; 4.6+ не собирается на TypeScript 3.8 (типы с variadic tuple types). Алиас обязателен: верхнее имя `socket.io-client` в node_modules отдано клиентскому бандлу karma (см. [12-development-guide](12-development-guide.md)) |
 | zone.js | ~0.10.3 | зоны Angular |
 | gsap | ^3.2.6 | **объявлен в зависимостях, но в коде не импортируется** (мёртвая зависимость) |
 | tslint / codelyzer | ~6.1.2 / ^5.2.2 | линт (deprecated-инструмент для Angular 9) |

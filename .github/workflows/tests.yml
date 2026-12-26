@@ -26,3 +26,23 @@ jobs:
 
       - run: npm ci
       - run: npm test
+
+  frontend:
+    name: frontend (karma/jasmine)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # Angular 9 (webpack 4) на Node ≥17 требует legacy-провайдера OpenSSL
+          # (NODE_OPTIONS ниже); karma-chrome-launcher берёт Chrome из раннера.
+          node-version: '20'
+
+      # frontend/package-lock.json в репозитории намеренно не отслеживается —
+      # ставим через npm install (см. docs/technical/13-testing.md)
+      - run: npm install --no-audit --no-fund
+      - run: NODE_OPTIONS=--openssl-legacy-provider npm run test:ci

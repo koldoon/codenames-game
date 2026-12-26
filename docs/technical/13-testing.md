@@ -5,14 +5,15 @@
 | Слой | Фреймворк | Состояние |
 |---|---|---|
 | Сервер | Jest 29 + ts-jest 29 | ✅ работает: 6 suite / 46 тестов, `npm test` из `server/` (~1 с) |
-| Клиент | Jasmine/Karma (заготовки в devDeps) | ❌ 0 spec-файлов, нет цели `test` в `angular.json`, нет `karma.conf.js` (B4) |
+| Клиент | Karma 5 + Jasmine 3.5 (headless Chrome) | ✅ работает: 28 тестов `RoomService`, `npm test` / `npm run test:ci` из `frontend/` |
 | E2E | — | ручная браузерная проверка ([16 §16.9](16-rooms-and-socketio.md)) + golden-протокольные тесты |
-| CI | GitHub Actions | ✅ `.github/workflows/tests.yml`: серверные тесты на push в master и на каждый PR |
+| CI | GitHub Actions | ✅ `.github/workflows/tests.yml`: серверные и клиентские тесты на push в master и на каждый PR |
 
 Историческая справка: до декабря 2026 серверные тесты не запускались
 (`ts-jest` удалён при модернизации jest 25→29, B1/C14), а интеграционный
-`game.test.ts` целил в удалённый REST-API эпохи «цепочек игр». Контур починен
-и переписан под комнаты + socket.io (ветка `tests`).
+`game.test.ts` целил в удалённый REST-API эпохи «цепочек игр». Клиентский контур
+(Karma/Jasmine) был нерабочей заготовкой Angular 9 (B4). Оба контура починены
+и переписаны под комнаты + socket.io (ветка `tests`).
 
 ## 13.2. Серверные тесты
 
@@ -99,14 +100,55 @@ http + socket.io сервер на эфемерном порту (паралле
 
 ## 13.3. Клиентские тесты
 
+### Структура и запуск
+
+- `frontend/karma.conf.js` + `frontend/tsconfig.spec.json` + architect-цель `test`
+  в `angular.json` (builder `@angular-devkit/build-angular:karma`) — восстановлены
+  в ветке `tests` (долг B4 закрыт частично: `test` работает, `e2e`/protractor и
+  `lint` — нет).
 - `frontend/src/test.ts` — стандартный karma-bootstrap (`require.context('./', true,
-  /\.spec\.ts$/)`), но spec-файлов нет, а `angular.json` не содержит architect-цели
-  `test` (есть только `build`, `serve`, `extract-i18n`, `lint`). `npm test` /
-  `npm run e2e` из `frontend/package.json` — нерабочие остатки шаблона Angular 9.
-- Цель `lint` в `angular.json` ссылается на `tsconfig.spec.json`, которого нет →
-  `ng lint` тоже, вероятно, сломан (требует проверки запуском).
-- Самая сложная точка клиента — `RoomService` (resync через повторный `room:join`,
-  разбор ack-ошибок, обработка `game:started`/`game:event`) — не покрыта ничего.
+  /\.spec\.ts$/)`): все `*.spec.ts` подхватываются автоматически.
+- Единственный spec — `src/app/services/room.service.spec.ts` (28 тестов):
+  контракт `RoomService` с сервером — запросы (событие/payload/ack-конверт),
+  push'и (`room:state`, `game:started`, `game:event`), resync после reconnect,
+  реакции на ошибки (404-навигация, snackbar'и, reject промисов).
+
+```bash
+cd frontend
+NODE_OPTIONS=--openssl-legacy-provider npm test        # открытый Chrome, watch
+NODE_OPTIONS=--openssl-legacy-provider npm run test:ci # headless, --watch=false (CI)
+```
+
+`NODE_OPTIONS=--openssl-legacy-provider` нужен только на Node ≥17 (webpack 4, B6);
+на Node 12–16 не требуется. Realtime-соединение в тестах не используется: шов
+`RoomService.createSocket()` (protected-метод) подменяется в spec'е фейком —
+минимальное подмножество `Socket` (`on`/`emit` + имитация push'ов и ack).
+
+### Грабли, о которых нужно знать (проверено вживую, декабрь 2026)
+
+1. **Алиас `socket.io-client-app` — не косметика.** socket.io-сервер karma 5
+   (v2.1.1, EIO=3) отдаёт браузеру клиентский бандл `socket.io.js` из верхнего
+   `node_modules/socket.io-client` (socket.io резолвит его относительным путём
+   `../../socket.io-client/dist/socket.io.js`). Если туда попадёт клиент приложения
+   (4.5.4, EIO=4), браузер и karma не поймут друг друга: handshake «проходит» на
+   HTTP-уровне, но `register` никогда не доходит — симтом:
+   `ChromeHeadless have not captured in 60000 ms` и переподключения с
+   экспоненциальным backoff. Поэтому клиент приложения установлен под именем
+   `socket.io-client-app` (npm alias), а импорты — `from 'socket.io-client-app'`.
+2. **Не добавлять в karma-лаунчеры свой `--user-data-dir`.** ETag у
+   `/socket.io/socket.io.js` — версия пакета socket.io (не содержимого бандла):
+   при смене версии браузера с фиксированным профилем отдаётся устаревший бандл
+   из HTTP-кеша. karma-chrome-launcher и так создаёт свежий temp-профиль на запуск.
+3. `@types/jasmine@3.5` (версия Angular 9-эпохи) не содержит `toHaveLength` и
+   `test()` как псевдоним `it()` — в spec'ах используйте `it()` и `.length` + `toBe()`.
+
+### Что не покрыто на клиенте
+
+- `e2e`/protractor — не восстанавливались (осознанно; ручная проверка — [16 §16.9](16-rooms-and-socketio.md)).
+- Цель `lint` ссылается на отсутствующий `e2e/tsconfig.json` — `ng lint` не запускается.
+- Компоненты (page-board и др.) — без spec'ов; логика доски частично проверяется
+  серверными golden-тестами (role-aware статусы), клиентская — только через
+  ручную проверку.
 
 ## 13.4. Покрытие (ранжировано по риску)
 
@@ -128,18 +170,20 @@ http + socket.io сервер на эфемерном порту (паралле
    сервисов + конверт `{ok:false}` в golden.
 6. **Цикл очистки комнат** — ⚠ частично: `listStale`/`delete` покрыты, сам
    интервальный цикл не запускается в тестах (см. F3).
-7. **Frontend** (`RoomService`) — ❌ не покрыт ничего.
+7. **Frontend** (`RoomService`) — ✅ spec на фейковом сокете (28 тестов): запросы
+   и ack-конверт, push'и, resync после reconnect, debounce-индикатор соединения,
+   реакции на ошибки (404/snackbar/reject). Компоненты — без spec'ов (см. §13.3).
 8. **`DictionariesService`** — ✅ косвенно: фикс-словари загружаются в каждом тесте,
    выбор словаря по `dictionaryId` проверен.
 
 ## 13.5. Рекомендации по развитию
 
-- **Frontend**: юнит-тесты `RoomService` на моках socket-клиента — потребует
-  восстановления цели `test` в `angular.json` + karma-конфига (B4); Angular 9
-  на современном Node — только через `NODE_OPTIONS=--openssl-legacy-provider` (B6).
+- **Frontend-компоненты**: при необходимости — spec'и на `page-board` (роль-зависимое
+  отображение доски, сброс на месте при `game:started`); потребует TestBed + моков
+  `RoomService`.
 - **SIGTERM-персистентность**: автоматизируется spawn'ом дочернего процесса
   (start → SIGTERM → restart → проверка); пока закрыто round-trip-тестами
   `InMemoryRoomStore` + ручными проверками.
 - **Rate limiting** (F1): при реализации — сразу тест на превышение лимита.
-- **CI**: сейчас гоняются только серверные тесты; после починки фронтенд-контура
-  (B4) добавить job с `ng test` (headless Chrome) и, при желании, сборку.
+- **CI**: гоняются серверные и клиентские тесты; при желании добавить job сборки
+  (`ng build --prod` + `tsc` сервера) как проверку билдопригодности.

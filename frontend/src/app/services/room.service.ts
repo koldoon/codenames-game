@@ -2,7 +2,11 @@ import { Injectable } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { debounceTime, distinct, tap } from 'rxjs/operators';
-import { io, Socket } from 'socket.io-client';
+// ВАЖНО: импорт через алиас, а не из «socket.io-client» — см. docs/technical/12-development-guide.md:
+// верхний уровень node_modules/socket.io-client принадлежит karma (socket.io 2.x, EIO=3),
+// приложение использует свою версию 4.5.4 (EIO=4), установленную под именем «socket.io-client-app».
+// Версия зафиксирована точно: типы 4.6+ не парсятся TS 3.8 (Angular 9).
+import { io, Socket } from 'socket.io-client-app';
 import { Ack } from '../../../../server/src/api/io/ack';
 import {
     GameEventPush,
@@ -53,11 +57,7 @@ export class RoomService {
         private navigation: AppRoutingNavigationService,
         private snackBar: MatSnackBar) {
 
-        this.socket = io({
-            transports: ['websocket', 'polling'],
-            reconnection: true,
-            reconnectionDelay: 2000
-        });
+        this.socket = this.createSocket();
 
         this.socket.on('connect', () => this.connected$.next());
         this.socket.on('disconnect', () => this.disconnected$.next());
@@ -89,6 +89,19 @@ export class RoomService {
 
         this.socket.on(IoEvent.GameEvent, (push: GameEventPush) =>
             this.onGameEvent(push));
+    }
+
+    /**
+     * Socket factory seam for unit tests: subclasses (specs) override this
+     * to inject a fake socket instead of a real socket.io connection.
+     * Production code never overrides it.
+     */
+    protected createSocket(): Socket {
+        return io({
+            transports: ['websocket', 'polling'],
+            reconnection: true,
+            reconnectionDelay: 2000
+        });
     }
 
     /**

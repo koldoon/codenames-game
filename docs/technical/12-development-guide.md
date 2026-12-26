@@ -35,7 +35,8 @@ cd frontend && npm start                         # ng serve + proxy → :4000 (�
 | server | `format` | `prettier --write "src/**/*.ts"` |
 | frontend | `start` | `ng serve --proxy-config ./proxy.conf.json` |
 | frontend | `build` | `ng build --prod` |
-| frontend | `test` / `e2e` / `lint` | **нерабочие заготовки** (нет конфигов — см. [13](13-testing.md)) |
+| frontend | `test` / `test:ci` | karma 5 + jasmine (модульные тесты; см. [13](13-testing.md)) |
+| frontend | `e2e` / `lint` | **нерабочие заготовки** (нет конфигов — см. [13](13-testing.md)) |
 
 ## 12.3. Соглашения кода
 
@@ -170,8 +171,12 @@ Angular-стиль: файлы компонентов `*.component.ts`, серв
   `npm run test:record`.
 - **`rooms.json` пишется только при SIGINT/SIGTERM** — при отладке не забудьте
   останавливать сервер сигналом, а не `kill -9`, если хотите сохранить состояние.
-- **`socket.io-client` pinned на 4.5.4** — не поднимать версию без апгрейда TypeScript
-  (типы 4.6+ не парсятся TS 3.8 Angular 9; см. [14-technical-debt A7](14-technical-debt.md)).
+- **Клиентский socket.io приложения — под алиасом `socket.io-client-app`** (pin 4.5.4 —
+  типы 4.6+ не парсятся TS 3.8 Angular 9; см. [14-technical-debt A7](14-technical-debt.md)).
+  **Не переименовывайте импорт обратно в `socket.io-client`**: socket.io-сервер karma 5
+  (v2.1.1, EIO=3) отдаёт браузеру клиентский бандл из верхнего `node_modules/socket.io-client`;
+  если там окажется клиент приложения 4.5.4 (EIO=4), браузеры karma не подключатся —
+  тесты упадут с «have not captured in 60000 ms». Подробно — [13-testing §13.3](13-testing.md).
 
 ## 12.6. Что трогать осторожно
 

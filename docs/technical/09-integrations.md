@@ -30,7 +30,7 @@ Ubuntu Condensed с `@font-face` в `ubuntu-condensed.css`. **Ни один SCSS
 Значимые для рантайма сервера: `express`, `socket.io`, `helmet`, `compression`,
 `http-errors`, `js-yaml`, `colors`, `dateformat`, `bytes`, `pretty-ms`, `on-finished`,
 `shuffle-array`, `rxjs`. На клиенте: Angular 9 + Material 9 + `zone.js` + `rxjs` + `tslib` +
-`socket.io-client` (pin 4.5.4).
+`socket.io-client-app` (алиас `socket.io-client`, pin 4.5.4).
 
 Пакет `gsap` (frontend) объявлен, но не импортируется — при `npm install` ставится зря.
 

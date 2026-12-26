@@ -68,7 +68,10 @@ playersCount = new BehaviorSubject(0);
 на приложение (singleton root-инъектора). Heartbeat и реконнект — встроенные в socket.io
 (самодельные `retryWhen`/ping-циклы больше не нужны). Версия `socket.io-client` зажата
 точно на `4.5.4` — последняя с d.ts, парсящимся TypeScript 3.8 Angular 9 (начиная с 4.6
-типы используют variadic tuple types — TS ≥ 4.0).
+типы используют variadic tuple types — TS ≥ 4.0). Пакет установлен под алиасом
+`socket.io-client-app` (импорты идут через него): верхнее имя `socket.io-client`
+в node_modules зарезервировано за клиентским бандлом karma — см.
+[12-development-guide §12.5](12-development-guide.md).
 
 **Реакции в конструкторе:**
 
