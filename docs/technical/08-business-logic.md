@@ -68,7 +68,7 @@
 
 ## 8.4. Ход игры: шифровка (`commitHint`)
 
-Вызывается из `GamesService.commitCode` после парсинга `"слово число"`.
+Вызывается из `RoomsService.commitCode` после парсинга `"слово число"`.
 
 ```
 если игра завершена            → false (сервер вернёт 400 GameIsFinished)
@@ -147,44 +147,43 @@ lastModified = now                        // ЕДИНСТВЕННОЕ место
 
 После завершения:
 
-- все последующие `uncoverAgent` / `commitCode` отклоняются (400);
-- `GamesService` инкрементит `totalGamesPlayed` (только в момент, когда раскрытие привело
-  к завершению — шифровка после завершения отклоняется раньше);
-- клиент показывает snackbar «Игра завершена...» и предлагает «Создать новую игру».
+- все последующие `uncoverAgent` / `commitCode` отклоняются (400 → ack-ошибка);
+- `RoomsService` инкрементит `totalGamesPlayed` и пишет раунд в `room.gamesHistory`
+  (только в момент, когда раскрытие привело к завершению — шифровка после завершения
+  отклоняется раньше);
+- клиент показывает snackbar «Игра завершена...» и предлагает «Создать игру».
 
-## 8.7. Цепочки игр (game chain)
+## 8.7. Раунды внутри комнаты (ранее — «цепочки игр»)
 
-Механизм «продолжить в той же компании» (`GamesService.createNewGame` + `gamesChain$`):
+Механизм «продолжить в той же компании» (`RoomsService.startNextGame` + `gameStarted$`;
+исторически — цепочка `rootGame`/`lastGame`/`gameInChain`, удалена в декабре 2026,
+[16-rooms-and-socketio.md](16-rooms-and-socketio.md)):
 
-1. Клиент с доски нажимает «Создать новую игру» → `/game/new` →
-   `createNewGame(dict, from=<текущий gameId>)`.
-2. Сервер: если у предыдущей игры уже есть «активная» descended-игра — вернуть её id
-   (два параллельных запроса не создадут две игры; проверка и создание синхронны,
-   состояние JS однопоточно — гонки нет).
-3. Иначе создаётся новая игра:
-   - `newGame.rootGame = prevGame.getMainGame()` — корень цепочки;
-   - `newGame.rootGame.lastGame = newGame` — корень указывает на последнего «потомка»;
-   - `newGame.gameInChain = prevGame.gameInChain + 1`;
-   - публикация в `gamesChain$` → Gateway шлёт игрокам **предыдущей** игры сообщение
-     `JoinGame {gameId: newGame.id}` → их клиенты редиректятся на страницу join новой игры.
-4. Любое чтение состояния игры всегда идёт через `getActiveGame()` (= `rootGame.lastGame`),
-   поэтому старые ссылки на игры цепочки перенаправляются на актуальную.
-5. Цикл очистки удаляет игру, если `now - lastModified(активной игры цепочки) > 1 час`;
-   проверка выполняется для **каждой** игры цепочки против одной и той же активной,
-   поэтому цепочка удаляется целиком или не удаляется вовсе.
+1. Клиент с доски нажимает «Создать игру» (если раунд не завершён — с подтверждением) →
+   `room:new-game {roomId}`.
+2. Сервер: если текущий раунд не завершён — ack-ошибка `GameNotFinished` (7). Иначе —
+   `startNextRound`: завершённый раунд пишется в `gamesHistory`, создаётся новый
+   `GameModel` (`indexInRoom = ++room.gamesInRoom`), доска — из словаря комнаты.
+3. Публикация в `gameStarted$` → гейтвей шлёт push `game:started` **каждому** сокету
+   комнаты (доска role-aware) → клиенты сбрасывают доску **на месте**: ссылка и URL
+   не меняются, навигации нет.
+4. Ссылка комнаты (`/room/:roomId/...`) стабильна всю её жизнь: «найти текущую игру
+   по старой ссылке» больше не нужно — ссылка и есть комната.
+5. Цикл очистки удаляет комнату, если `now - lastActivityAt > 1 час`
+   (`lastActivityAt` трогается на join/leave/ход/событие).
 
-Счётчик «N сыграно» на доске = `gameInChain - 1`.
+Счётчик «N сыграно» на доске = `gamesInRoom - 1`.
 
-⚠ Нюанс: новая игра в цепочке наследует только id-связи; **счётчики и доска у неё новые**.
-Старые игры остаются в памяти (и в `games.json`) до очистки.
+⚠ Нюанс: новый раунд наследует только комнату и словарь; **счётчики и доска у него новые**.
+История старых раундов комнаты — только счётчики (`{id, gamesInRoom, finishedAt}`).
 
 ## 8.8. Состояния игры и переходы
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Created: createNewGame()
+    [*] --> Created: room:create() / startNextGame()
     Created --> WaitingForFirstHint: init(board, firstMove side)
-    note right of WaitingForFirstHint: move.isInited = false\nраскрытие запрещено (400)
+    note right of WaitingForFirstHint: move.isInited = false\nраскрытие запрещено (ack-ошибка)
 
     WaitingForFirstHint --> HintCommitted: commitHint() (первая шифровка)
     note right of HintCommitted: side = стартовая\nmove.isInited = true
@@ -196,9 +195,9 @@ stateDiagram-v2
 
     HintCommitted --> Finished: redLeft=0 / blueLeft=0 / ASSASSIN
     TurnFinished --> Finished: (те же условия проверяются в uncover)
-    Finished --> [*]: cleanup через 1ч / games.json
+    Finished --> [*]: cleanup комнаты через 1ч / rooms.json; новый раунд — startNextGame()
 
-    note right of Finished: isFinished = true\nвсе операции → 400
+    note right of Finished: isFinished = true\nвсе операции → ack-ошибка
 ```
 
 Исходник: [`diagrams/game-state-machine.mmd`](diagrams/game-state-machine.mmd).
@@ -218,10 +217,10 @@ stateDiagram-v2
 | Повторное раскрытие той же карточки | 400 `UncoverNotAllowed` |
 | Раскрытие после исчерпания хода | 400 |
 | Раскрытие убийцы | игра окончена, победа противоположной стороны |
-| Игра по ссылке с истёкшим id | 404 → клиентская страница «ссылка устарела» |
-| Два клиента создают игру от одного `from` | второй получает id уже созданной игры |
-| Перезапуск сервера | игры восстанавливаются из `games.json` (только если было graceful-остановка) |
-| Невалидный JSON в WS | исключение в обработчик (нет try/catch) — процесс продолжит работу за счёт обработчика `uncaughtException` |
+| Игра по ссылке с истёкшим id | ack-ошибка `RoomNotFound` (3) → клиентская страница «ссылка устарела» |
+| Старые ссылки `/game/...` (эпоха цепочек) | redirect на `error/404` (роутинг Angular) |
+| `room:new-game` во время игры | ack-ошибка `GameNotFinished` (7) |
+| Перезапуск сервера | комнаты восстанавливаются из `rooms.json` (только если было graceful-остановка) |
 
 ## 8.10. Чего логика НЕ делает (границы)
 

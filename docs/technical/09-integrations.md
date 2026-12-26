@@ -27,9 +27,10 @@ Ubuntu Condensed с `@font-face` в `ubuntu-condensed.css`. **Ни один SCSS
 ## 9.3. Зависимости npm-пакетов (постройка → реестр)
 
 При `npm install` тянутся публичные пакеты из npm (см. версии в [01-overview.md](01-overview.md)).
-Значимые для рантайма сервера: `express`, `express-ws`, `ws`, `helmet`, `compression`,
+Значимые для рантайма сервера: `express`, `socket.io`, `helmet`, `compression`,
 `http-errors`, `js-yaml`, `colors`, `dateformat`, `bytes`, `pretty-ms`, `on-finished`,
-`shuffle-array`, `rxjs`. На клиенте: Angular 9 + Material 9 + `zone.js` + `rxjs` + `tslib`.
+`shuffle-array`, `rxjs`. На клиенте: Angular 9 + Material 9 + `zone.js` + `rxjs` + `tslib` +
+`socket.io-client` (pin 4.5.4).
 
 Пакет `gsap` (frontend) объявлен, но не импортируется — при `npm install` ставится зря.
 

@@ -1,5 +1,10 @@
 # Модуль: `GamesGateway`
 
+> ⚠ **Устарел (декабрь 2026).** Модуль удалён при переходе на socket.io
+> ([16-rooms-and-socketio.md](../16-rooms-and-socketio.md)). Действенный аналог:
+> `RoomsGateway` (socket.io, ack-контракты, push-события). Документ сохранён как
+> историческая справка по express-ws-гейтвею.
+
 Файл: `server/src/app/service/games_gateway.ts`. WebSocket-шлюз: endpoint `/api/stream`,
 учёт подключённых игроков, адресная рассылка событий. Реализует `OnApplicationInit`.
 

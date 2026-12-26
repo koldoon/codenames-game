@@ -1,56 +1,52 @@
-%% Последовательность: создание игры → вход → ход → цепочка игр → разрыв соединения
-%% Источник: frontend/src/app/services/game.service.ts, server/src/app/service/games_service.ts,
-%% server/src/app/service/games_gateway.ts (проверено живым запуском)
+%% Последовательность: создание комнаты → вход → ход → новый раунд → разрыв соединения
+%% Архитектура «комнаты» (docs/technical/16-rooms-and-socketio.md)
+%% Источник: frontend/src/app/services/room.service.ts, server/src/app/service/rooms_service.ts,
+%% server/src/app/service/rooms_gateway.ts (проверено smoke-тестом протокола и живым запуском)
 sequenceDiagram
     autonumber
-    participant C as Клиент (GameService)
-    participant H as HTTP (Express)
-    participant S as GamesService
-    participant W as GamesGateway (WS)
+    participant C as Клиент (RoomService)
+    participant I as Socket.IO (RoomsGateway)
+    participant S as RoomsService
+    participant H as HTTP (Express, REST)
 
-    Note over C,H: Создание игры
-    C->>H: GET /api/games/create?dict=0
-    H->>S: createNewGame(0, undefined)
-    S-->>H: gameId "B2Tj39Cr"
-    H-->>C: {gameId: "B2Tj39Cr"}
-    C->>C: navigation.toJoinGame(gameId) → /game/:id/join
+    Note over C,H: Создание комнаты (выбор словаря)
+    C->>H: GET /api/dictionaries/index (resolve страницы /room/new)
+    C->>I: room:create {dictIndex: 0}
+    I->>S: createRoom(0)
+    S->>S: new Room + startNextRound (gamesInRoom=1)
+    S-->>I: ack {roomId: "aoE8LfGw"}
+    C->>C: navigation.toRoomJoin(roomId) → /room/:id/join
 
-    Note over C,W: Вход и подписка на комнату
-    C->>H: GET /api/games/B2Tj39Cr/status?player=1
-    H->>S: getGameStatus(id, Spymaster)
-    S-->>C: GameStatus (все стороны открыты)
-    C->>W: WS connect /api/stream
-    C->>W: {kind: JoinGame, gameId}
-    W-->>C: {kind: PlayerJoined, playersCount: 1}
+    Note over C,I: Вход и подписка на комнату
+    C->>I: room:join {roomId, playerType: 1}
+    I->>S: joinRoom(id, {socketId, playerType, joinedAt})
+    S-->>I: ack {roomState, gameStatus} — полный снапшот, доска role-aware
+    I-->>C: room:state {playersCount} остальным членам комнаты
 
-    Note over C,W: Ход: шифровка капитана
-    C->>H: POST /api/games/:id/commit-code {"message":"alpha 2"}
-    H->>S: commitCode(id, "alpha 2")
+    Note over C,I: Ход: шифровка капитана
+    C->>I: game:hint {roomId, message: "alpha 2"}
+    I->>S: commitCode(id, "alpha 2")
     S->>S: GameModel.commitHint("alpha", 2) → count=3, side=первая
-    S-->>W: gameEvents$ → GameEvent(SpymasterHint)
-    W-->>C: {kind: GameEvent, event, move, redLeft, blueLeft}
-    H-->>C: {move: {...}} (HTTP-ответ)
+    S-->>I: gameEvents$ → game:event
+    I-->>C: ack {move} + push game:event {event, move, redLeft, blueLeft} всем членам
 
-    Note over C,W: Ход: раскрытие агента игроком
-    C->>H: GET /api/games/:id/agents/3/uncover
-    H->>S: uncoverAgent(id, 3)
+    Note over C,I: Ход: раскрытие агента игроком
+    C->>I: game:uncover {roomId, index: 3}
+    I->>S: uncoverAgent(id, 3)
     S->>S: GameModel.uncoverAgent(3): side, move.count--, события
-    S-->>W: gameEvents$ → GameEvent(AgentUncovered) [+ GameFinished при победе]
-    W-->>C: {kind: GameEvent, event: {side, index}, ...}
-    H-->>C: {agent: {index, name, side, uncovered: true}}
+    S-->>I: gameEvents$ → game:event (AgentUncovered) [+ GameFinished при победе]
+    I-->>C: ack {agent} + push game:event всем членам
 
-    Note over C,W: Цепочка: новая игра от текущей
-    C->>H: GET /api/games/create?dict=1&from=B2Tj39Cr
-    H->>S: createNewGame(1, "B2Tj39Cr")
-    S->>S: newGame.rootGame = prev.rootGame,<br/>root.lastGame = newGame, gameInChain++
-    S-->>W: gamesChain$ → JoinGame(nextGameId) игрокам СТАРОЙ игры
-    W-->>C: {kind: JoinGame, gameId: "kxBemjJJ"}
-    C->>C: navigation.toJoinGame("kxBemjJJ")
-    H-->>C: {gameId: "kxBemjJJ"}
+    Note over C,I: Новый раунд в той же комнате (ссылка не меняется)
+    C->>I: room:new-game {roomId}
+    I->>S: startNextGame(id) — ошибка GameNotFinished, если раунд не завершён
+    S->>S: startNextRound: gamesInRoom=2, новый GameModel
+    S-->>I: gameStarted$ → game:started КАЖДОМУ сокету (доска role-aware)
+    I-->>C: ack {gameStatus} + push game:started всем членам
+    C->>C: доска сбрасывается на месте (без навигации)
 
-    Note over C,W: Разрыв соединения
-    W--xC: connection lost
-    C->>C: retryWhen(delay 2000) → переподключение
-    C->>W: WS connect (заново)
-    C->>H: GET /status?player=T (восстановление состояния)
-    C->>W: {kind: JoinGame, gameId}
+    Note over C,I: Разрыв соединения и resync
+    I--xC: connection lost
+    C->>C: socket.io reconnect (reconnectionDelay 2000)
+    C->>I: room:join {roomId, playerType} (заново — новая сессия)
+    I-->>C: ack {roomState, gameStatus} — полный resync состояния

@@ -22,7 +22,7 @@ codenames-game/
 ├── dist/                     # АРТЕФАКТ СБОРКИ (gitignored, не в git)
 │   ├── server/               # скомпилированный сервер + скопированный node_modules + version
 │   ├── frontend/             # собранный Angular (создаётся ng build)
-│   └── data/                 # копии YAML + games.json (создаётся в рантайме)
+│   └── data/                 # копии YAML + rooms.json (создаётся в рантайме)
 │
 ├── server/                   # СЕРВЕР (npm-проект "codenames-server")
 │   ├── package.json          # зависимости, скрипты build/start/lint/format
@@ -37,19 +37,21 @@ codenames-game/
 │   │   ├── root.ts           # export const appRoot = __dirname
 │   │   ├── config.ts         # единственная точка чтения process.env
 │   │   ├── app/
-│   │   │   ├── application.ts        # bootstrap: express+ws, DI, порядок init()
+│   │   │   ├── application.ts        # bootstrap: express+http+socket.io, DI, порядок init()
 │   │   │   ├── controller/
-│   │   │   │   ├── games_controller.ts        # /api/games/*
 │   │   │   │   ├── dictionaries_controller.ts # /api/dictionaries/index
 │   │   │   │   ├── stat_controller.ts         # /api/stat/info
 │   │   │   │   ├── frontend_controller.ts     # static + SPA fallback '/*'
 │   │   │   │   ├── not_found_controller.ts    # 404 для /api* и *.php
 │   │   │   │   └── errors_controller.ts       # глобальный error handler
 │   │   │   └── service/
-│   │   │       ├── games_service.ts   # ЯДРО: игры, словари, очистка, games.json
-│   │   │       └── games_gateway.ts   # WebSocket /api/stream, комнаты, ping
+│   │   │       ├── rooms_service.ts        # ЯДРО: комнаты, раунды, очистка, rooms.json
+│   │   │       ├── rooms_gateway.ts        # socket.io /socket.io/: запросы с ack + push-события
+│   │   │       ├── room_store.ts           # RoomStore + InMemoryRoomStore (шов под MongoDB)
+│   │   │       └── dictionaries_service.ts # загрузка *.yaml из data/
 │   │   ├── model/
-│   │   │   ├── game_model.ts          # GameModel: доска, ходы, правила, цепочки
+│   │   │   ├── room.ts                # Room: players, currentGame, gamesHistory, gamesInRoom
+│   │   │   ├── game_model.ts          # GameModel: доска, ходы, правила раунда
 │   │   │   ├── agent.ts               # интерфейс карточки {index,name,side,uncovered}
 │   │   │   ├── agent_side.ts          # enum Side {UNKNOWN,RED,BLUE,ASSASSIN,NEUTRAL}
 │   │   │   ├── player_side.ts         # type PlayerSide = RED | BLUE
@@ -57,16 +59,13 @@ codenames-game/
 │   │   │   ├── game_log_item.ts       # GameEvent union + enum GameEventKind
 │   │   │   ├── dictionary.ts          # интерфейс Dictionary
 │   │   │   └── local_dictionary_impl.ts # загрузка YAML-словаря
-│   │   ├── api/                  # контракты (типы) HTTP/WS
+│   │   ├── api/                  # контракты (типы) socket.io/REST
 │   │   │   ├── api_error.ts           # enum ErrorCode + ErrorMessage
-│   │   │   ├── game_status.ts         # интерфейс GameStatus (ответ статуса)
+│   │   │   ├── game_status.ts         # интерфейс GameStatus (role-aware статус раунда)
 │   │   │   ├── dictionary_description.ts
 │   │   │   ├── player_type.ts         # enum PlayerType {Regular, Spymaster}
-│   │   │   ├── http/                  # запросы/ответы REST (по файлу на тип)
-│   │   │   │   ├── commit_code_request.ts / commit_code_response.ts
-│   │   │   │   ├── new_game_response.ts / game_status_response.ts
-│   │   │   │   ├── dictionaries_index_response.ts / uncover_agent_response.ts
-│   │   │   └── ws/game_messages.ts    # Message union + enum MessageKind
+│   │   │   ├── http/                  # dictionaries_index_response.ts (единственный REST-контракт)
+│   │   │   └── io/                    # ack.ts (ack-конверт) + room_messages.ts (IoEvent + payload'ы)
 │   │   └── core/               # инфраструктура
 │   │       ├── assert.ts              # found/value/range → http-errors
 │   │       ├── create_game_error.ts   # [code, message] из ErrorCode
@@ -97,7 +96,7 @@ codenames-game/
     ├── angular.json          # build → ../dist/frontend, AOT, production-конфиг
     ├── tsconfig.json / tsconfig.app.json
     ├── tslint.json           # tslint:recommended + angular-правила (deprecated)
-    ├── proxy.conf.json       # dev-proxy: /api/* → http://127.0.0.1:4000, /api/stream/* → ws://...:4000
+    ├── proxy.conf.json       # dev-proxy: /api/* и /socket.io/* → http://127.0.0.1:4000
     ├── browserslist
     └── src/
         ├── main.ts / polyfills.ts / index.html / styles.scss / test.ts
@@ -108,13 +107,10 @@ codenames-game/
             ├── app-routing.module.ts       # маршруты (см. 05-frontend.md)
             ├── app-routing-navigation.service.ts  # единая точка форматирования маршрутов
             ├── app.component.ts            # <router-outlet>
-            ├── core/
-            │   ├── clean-http-params.ts    # вырезание null/empty из параметров
-            │   └── get-web-socket-url.ts   # ws(s)://host + path
             ├── services/
-            │   ├── game.service.ts         # ГЛАВНЫЙ СЕРВИС: HTTP+WS, состояние игры
+            │   ├── room.service.ts         # ГЛАВНЫЙ СЕРВИС: socket.io, ack-запросы, resync
             │   ├── dictionaries.service.ts # /api/dictionaries/index
-            │   ├── dictionaries.resolve.ts # route resolve для game/new
+            │   ├── dictionaries.resolve.ts # route resolve для room/new
             │   ├── http-loading-status.service.ts      # счётчик активных запросов
             │   └── http-loading-status.interceptor.ts  # HTTP-interceptor
             └── components/
@@ -154,8 +150,8 @@ codenames-game/
 |---|---|
 | `server/src/**` → `dist/server/**` | CommonJS-код сервера |
 | `server/node_modules` → `dist/server/node_modules` | рантайм-зависимости внутри артефакта |
-| `data/*.yaml` → `dist/data/*.yaml` | словари; `GamesService.dataDir = appRoot/../data` |
-| `dist/data/games.json` | создаётся только в рантайме (SIGINT/SIGTERM), в git не попадает |
+| `data/*.yaml` → `dist/data/*.yaml` | словари; `DictionariesService.dataDir = appRoot/../data` |
+| `dist/data/rooms.json` | создаётся только в рантайме (SIGINT/SIGTERM), в git не попадает |
 | `frontend/dist` → `dist/frontend` | статика + SPA, раздаётся `FrontendController` |
 
 ## 3.4. Файлы-«осиротевшие» (не используются)

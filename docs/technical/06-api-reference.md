@@ -1,165 +1,32 @@
 # 06. Справочник API
 
-Все примеры ответов получены **живым запросом** к запущенному серверу (dev-режим, порт 8099;
-в production из ответов удаляется поле `stack`). Базовый URL — корень сервера, тот же порт,
-что и у фронтенда.
+> **Игровой API — socket.io** (архитектура «комнаты», декабрь 2026). REST остался только
+> для вспомогательных ручек (словари, статистика). Протокол и мотивация —
+> [16-rooms-and-socketio.md §16.4](16-rooms-and-socketio.md).
+> Примеры ответов получены **живыми запросами** (smoke-тест протокола и dev-режим;
+> в production из HTTP-ответов удаляется поле `stack`).
+
+Базовый URL — корень сервера, тот же порт, что и у фронтенда.
 
 Общие соглашения:
 
-- Формат — JSON везде. `POST /commit-code` принимает `Content-Type: application/json`
-  (через `express.json()`; лимит тела — дефолтный 100kb body-parser'а).
-- **Авторизации нет ни у одного endpoint'а.** Параметры `player`/роли — на усмотрение клиента.
-- Ошибки — см. [04-backend.md §4.7](04-backend.md#47-обработка-ошибок-сквозной-контур).
-  Типичные формы: `{message, name, code?, stack?}` (HttpError) или
-  `{message: 'Unknown service error. See logs for details.'}` (500).
-- Числовые enum'ы в URL/параметрах: `PlayerType` (`0` = Regular, `1` = Spymaster),
+- Формат — JSON везде (socket.io сериализует payload'ы как JSON по умолчанию).
+- **Авторизации нет ни у одного запроса.** Роль (`playerType`) — на усмотрение клиента
+  (доверенная роль — tech debt, [14-technical-debt.md](14-technical-debt.md)).
+- Ошибки: HTTP-ручки — см. [04-backend.md §4.7](04-backend.md#47-обработка-ошибок-сквозной-контур);
+  игровые запросы — ack-конверт `{ok: false, error: {code, message}}` (§6.2).
+- Числовые enum'ы в payload'ах: `PlayerType` (`0` = Regular, `1` = Spymaster),
   `Side` (`0` UNKNOWN, `1` RED, `2` BLUE, `3` ASSASSIN, `4` NEUTRAL),
-  `MessageKind` (`0` JoinGame, `1` PlayerJoined, `2` PlayerLeft, `3` Ping, `4` GameEvent),
   `GameEventKind` (`0` AgentUncovered, `1` SpymasterHint, `2` GameFinished).
 
-## 6.1. HTTP API
+## 6.1. HTTP API (вспомогательный)
 
-### `GET /api/games/create`
-
-Создать новую игру (опционально — в цепочке от существующей).
-
-| Параметр | Где | Тип | По умолчанию | Смысл |
-|---|---|---|---|---|
-| `dict` | query | number | `0` | индекс словаря (`0` = первый YAML по алфавиту имён) |
-| `from` | query | string | — | id предыдущей игры (для цепочки) |
-
-Обработка (`GamesController.createGame` → `GamesService.createNewGame`):
-
-1. `Number(dict) || 0` — мусорный `dict` → 0.
-2. Словарь с таким индексом должен существовать, иначе **404** `DictionaryNotFound`.
-3. Если задан `from` и такая игра есть, но у неё уже есть «активная» (последняя) игра
-   цепочки (кто-то уже создал новую от неё) — возвращается id **уже созданной** игры
-   (дедупликация, без создания новой).
-4. Иначе: новый `GameModel` с 25 случайными словами выбранного словаря; при наличии
-   `prevGameId` — линковка в цепочку (`rootGame`, `lastGame`, `gameInChain = prev+1`)
-   и рассылка WS-сообщения `JoinGame` игрокам предыдущей игры.
-
-Ответ **200**:
-
-```json
-{ "gameId": "B2Tj39Cr" }
-```
-
-Ошибки: 404 `DictionaryNotFound` (code 5). Побочные эффекты: создание игры в памяти,
-возможная рассылка WS, рост `games` Map.
-
-> Замечание: это GET, хотя операция создаёт состояние — отступление от REST-конвенций
-> (намеренное: клиенту проще через `httpClient.get`).
-
-### `GET /api/games/:gameId/status`
-
-Получить состояние игры.
-
-| Параметр | Где | Смысл |
-|---|---|---|
-| `gameId` | path | id игры |
-| `player` | query | `0` — обычный игрок, `1` — капитан (Spymaster) |
-
-Обработка: игра ищется в `Map`; берётся **активная** игра цепочки (`rootGame.lastGame`);
-доска проецируется в зависимости от роли:
-
-- Spymaster: `{name, side (реальная), uncovered}` для всех 25 карточек;
-- Regular: `{name, side}` — реальная сторона только у раскрытых, у закрытых `side = 0`
-  (UNKNOWN); поле `uncovered` не сериализуется вовсе.
-
-Ответ **200** (сокращено):
-
-```json
-{
-  "game": {
-    "id": "B2Tj39Cr",
-    "redLeft": 8, "blueLeft": 9,
-    "move": {"side": 2, "hint": "", "count": 0, "isFinished": false, "isInited": false},
-    "isFinished": false,
-    "gameInChain": 1,
-    "log": [],
-    "board": [ {"name": "борт", "side": 0}, ... 25 элементов ]
-  }
-}
-```
-
-(Для капитана в `board` будут реальные `side` и `uncovered`; `log` — полный массив событий.)
-
-Ошибки: **404** `GameNotFound` (code 3). Побочных эффектов нет (read-only).
-
-### `GET /api/games/:gameId/agents/:agentId/uncover`
-
-Раскрыть агента (карточку) с индексом `agentId` (0..24).
-
-Обработка (`GamesService.uncoverAgent`):
-
-1. Игра должна существовать → иначе **404** `GameNotFound` (code 3).
-2. `game.board[agentIndex]` должен существовать → иначе **404** `AgentNotFound` (code 4).
-3. `GameModel.uncoverAgent(index)`: возврат `null`, если карточка уже раскрыта, игра
-   завершена, или ход не инициализирован/завершён → **400** `UncoverNotAllowed` (code 1).
-4. Иначе: карточка помечается раскрытой, `move.count--`, пишется событие `AgentUncovered`,
-   обновляются счётчики, возможно завершается ход/игра → новые события рассылаются в
-   `gameEvents$` (WS `GameEvent` всем игрокам игры).
-5. Если игра завершилась — `totalGamesPlayed++`.
-
-Ответ **200**:
-
-```json
-{ "agent": {"index": 0, "name": "борт", "side": 1, "uncovered": true} }
-```
-
-Ошибки: 404 (нет игры/агента), 400 (нельзя раскрыть). Побочные эффекты: изменение состояния
-игры, WS-рассылка, возможное завершение игры.
-
-**Важно:** сервер не проверяет, кто именно раскрывает (капитан или игрок, его ли это ход) —
-любой клиент с knowledge об `gameId` может дергать endpoint. Ограничение только на стороне
-клиента (кнопка активна, если сторона UNKNOWN).
-
-### `POST /api/games/:gameId/commit-code`
-
-Отправить шифровку капитана.
-
-Тело запроса (`CommitCodeRequest`):
-
-```json
-{ "message": "alpha 2" }
-```
-
-`message` — одна строка: `<слово> <число>`. Парсинг (`GamesService.commitCode`):
-`message.trim().split(/[\s,;]+/)` → `[hint, count_s]`; `count = Number(count_s)`.
-
-Валидация:
-
-- `hint` непустой → иначе **400** `WrongSpymasterHint` (code 2; сообщение = имя enum'а,
-  т.к. в `ErrorMessage` не задано);
-- `count ∈ [0, (boardSize-1)/3 + 1]` = **[0, 9]** → иначе **400**
-  `Invalid code word match count Expected: [0-9], got <value>` (без `code`);
-- игра не завершена → иначе **400** `GameIsFinished` (code 0).
-
-Обработка (`GameModel.commitHint`):
-
-- сторона хода: если ход уже инициализирован — противоположная текущей, иначе — сторона
-  первого хода (`move.side` из инициализации доски);
-- внутреннее `count` хода = `matchCount == 0 ? 25 : matchCount + 1`
-  (шифровка «0» означает «все 25 слов»);
-- `move = {hint, side, count, isInited: true, isFinished: false}`;
-- событие `SpymasterHint {side, hint, count: matchCount}` (в событие уходит **исходное**
-  число, не внутреннее);
-- событие рассылается WS-подписчикам как `GameEvent`.
-
-Ответ **200**:
-
-```json
-{ "move": {"hint": "alpha", "side": 2, "count": 3, "isInited": true, "isFinished": false} }
-```
-
-Ошибки: 400 (формат/завершённая игра). Побочные эффекты: смена хода, WS-рассылка.
-
-Примеры проверки (живьём): `"test 3"` → `count: 4`; `"xyz"` → 400 NaN; `"Joy 0"` → `count: 25`.
+Игровые мутации (`create/status/uncover/commit-code`) **удалены** вместе с express-ws —
+всё через socket.io (§6.2). Старый endpoint `/api/games/*` отвечает 404.
 
 ### `GET /api/dictionaries/index`
 
-Список словарей для выбора при создании игры.
+Список словарей для выбора при создании комнаты.
 
 Ответ **200**:
 
@@ -171,26 +38,25 @@
       "description": "Стандартный набор привычных слов...\n",
       "warning": false,
       "words_example": ["побег", "наряд", "стрела", "ссылка", "пушкин"]
-    },
-    ...
+    }
   ]
 }
 ```
 
 `words_example` — 5 **случайных** слов (разные при каждом запросе). Ошибок нет.
-Порядок словарей = сортировка имён YAML-файлов; индекс в массиве = `dict` для create.
+Порядок словарей = сортировка имён YAML-файлов; индекс в массиве = `dictIndex` для `room:create`.
 
 ### `GET /api/stat/info`
 
-Статистика сервера (используется тестами и, судя по всему, ручной эксплуатацией).
+Статистика сервера (используется проверками деплоя).
 
 Ответ **200**:
 
 ```json
-{ "clientsConnected": 0, "totalGamesPlayed": 0, "upTime": "9.8s", "version": "441e350" }
+{ "clientsConnected": 0, "totalGamesPlayed": 0, "upTime": "9.8s", "version": "94f2dec" }
 ```
 
-- `clientsConnected` — число подключённых WS-сокетов (`GamesGateway.clientsCount`);
+- `clientsConnected` — число подключённых socket.io-сокетов (`RoomsGateway.clientsCount`);
 - `totalGamesPlayed` — счётчик завершённых игр с момента старта (не сохраняется между перезапусками);
 - `upTime` — человекочитаемый (pretty-ms);
 - `version` — git-коммит сборки из `dist/server/version`.
@@ -203,107 +69,121 @@
 | `GET /*.php*` | то же (защита от сканеров) |
 | `GET /*` (не API, не статика) | `dist/frontend/index.html` (SPA-fallback) |
 | статические файлы | `express.static(dist/frontend)` |
+| `/socket.io/*` | обрабатывает socket.io (websocket + polling) |
 
-### Форматы ошибок (сводно)
-
-| Ситуация | HTTP | Тело |
-|---|---|---|
-| Игра не найдена | 404 | `{"message":"Game not found","name":"NotFoundError","code":3,"stack":...?}` |
-| Агент не найден | 404 | `{"message":"Agent not found","name":"NotFoundError","code":4,...}` |
-| Словарь не найден | 404 | `{"message":"Dictionary not found","name":"NotFoundError","code":5,...}` |
-| Раскрытие не разрешено | 400 | `{"message":"Agent is already uncovered or game or move is finished or not yet inited","name":"BadRequestError","code":1,...}` |
-| Игра завершена (commit) | 400 | `{"message":"Game is finished","name":"BadRequestError","code":0,...}` |
-| Пустая шифровка | 400 | `{"message":"WrongSpymasterHint","name":"BadRequestError","code":2,...}` |
-| Число вне [0,9] / не число | 400 | `{"message":"Invalid code word match count Expected: [0-9], got NaN","name":"BadRequestError"}` |
-| Прочая ошибка | 500 | `{"message":"Unknown service error. See logs for details."}` |
-
-`stack` присутствует только при `NODE_ENV != 'production'`.
-
-## 6.2. WebSocket API
+## 6.2. Socket.IO API
 
 ### Подключение
 
-- Endpoint: `ws(s)://<host>/api/stream` (тот же порт, что и HTTP; в проде — за nginx,
-  поэтому сервер шлёт protocol-level ping каждые 10 секунд).
-- Клиент подключается **один раз** на вкладку (`GameService` — singleton) и «подписывается»
-  на комнату игры сообщением `JoinGame`.
+- Endpoint: `/socket.io/` (дефолтный путь socket.io), тот же origin, что и у фронтенда.
+- Транспорты: `websocket` + `polling` (fallback). За nginx (прод): `location /` проксирует
+  всё с `Upgrade`/`Connection`-заголовками — websocket работает; polling — обычная
+  long-polling-пара запросов.
+- Heartbeat встроен: `pingInterval: 25s`, `pingTimeout: 20s` (самодельный ping-цикл
+  старого гейтвея больше не нужен).
+- Клиент подключается **один раз на вкладку** (`RoomService` — singleton Angular) и
+  «подписывается» на комнату событием `room:join`.
 - Аутентификации нет; проверка origin нет.
 
-### Сообщения клиент → сервер
+### Ack-конверт
 
-Единственное принимаемое сообщение (`MessageKind.JoinGame = 0`):
+Каждый игровой запрос отвечает **одним** колбэком-аргументом (socket.io ack):
 
-```json
-{ "kind": 0, "gameId": "B2Tj39Cr" }
+```ts
+type Ack<T> =
+  | { ok: true,  data: T }
+  | { ok: false, error: { code: number, message: string } };
 ```
 
-- Если `gameId` неизвестен серверу — ничего не произойдёт: игрок просто попадёт в «пустую»
-  комнату с таким ключом (ошибки нет). Статус игры при этом клиент запросит отдельно по HTTP
-  и получит 404 → страница ошибки.
-- Повторный `JoinGame` с другим id перемещает сокет между комнатами
-  (`movePlayerToGame`), старым игрокам отправляется `PlayerLeft`.
-- Любое другое сообщение (в т.ч. не-JSON) — игнорируется; **не-JSON уронит обработчик**
-  (нет try/catch — см. [14-technical-debt.md](14-technical-debt.md)).
+`code` — член `ErrorCode` (`server/src/api/api_error.ts`) либо HTTP-подобный статус для
+инфраструктурных ошибок. Имена событий и формы payload'ов — единый источник истины
+`server/src/api/io/room_messages.ts` (импортируется и сервером, и фронтом).
 
-### Сообщения сервер → клиент
+### Запросы клиент → сервер
 
-Все сообщения — JSON с полем `kind`.
+| Событие | Payload | Ack `data` | Ошибки |
+|---|---|---|---|
+| `room:create` | `{dictIndex?: number}` | `{roomId}` | `DictionaryNotFound` (5) |
+| `room:join` | `{roomId, playerType}` | `{roomState, gameStatus}` | `RoomNotFound` (3), `NoActiveGame` (6) |
+| `room:new-game` | `{roomId, dictIndex?}` | `{gameStatus}` | `RoomNotFound` (3), `GameNotFinished` (7), `NoActiveGame` (6) |
+| `game:uncover` | `{roomId, index}` | `{agent}` | `RoomNotFound` (3), `AgentNotFound` (4), `UncoverNotAllowed` (1), `NoActiveGame` (6) |
+| `game:hint` | `{roomId, message}` | `{move}` | `RoomNotFound` (3), `WrongSpymasterHint` (2), `GameIsFinished` (0), `NoActiveGame` (6), без `code` — 400-формат (`Invalid code word match count…`) |
 
-**`PlayerJoined` / `PlayerLeft` (`kind` = 1 / 2)** — при входе/выходе игрока из комнаты:
+Подробности обработки:
+
+- **`room:create`** — создаёт комнату и первый раунд (`gamesInRoom = 1`); возвращает
+  стабильный `roomId` — вся дальнейшая ссылка игры.
+- **`room:join`** — регистрирует сессию `{socketId, playerType, joinedAt}`; **ack содержит
+  полное состояние** (`roomState` + role-aware `gameStatus`) — это же является resync'ом
+  после реконнекта: клиент заново шлёт `room:join`, сервер отвечает снапшотом.
+  Повторный join с другим `roomId` перемещает сокет между io-комнатами (старой комнате
+  уходит `room:state` с уменьшенным счётчиком).
+  Доска role-aware: капитану — реальные стороны всех агентов; рядовому — сторона только
+  у раскрытых, у закрытых `side = 0` (UNKNOWN), поле `uncovered` не сериализуется.
+- **`room:new-game`** — новый раунд в той же комнате; возможен только если текущий
+  раунд завершён (иначе `GameNotFinished` (7)). Новый раунд **не меняет ссылку**:
+  всем членам комнаты уходит push `game:started`, клиенты сбрасывают доску на месте.
+- **`game:uncover`** — `GameModel.uncoverAgent(index)`; возможный возврат `null`
+  (карточка раскрыта / ход не инициализирован или завершён / игра окончена) →
+  `UncoverNotAllowed` (1). При завершении игры — `totalGamesPlayed++` и запись в
+  историю комнаты. Сервер **не проверяет**, кто именно раскрывает (tech debt).
+- **`game:hint`** — парсинг `"<слово> <число>"` (`split(/[\s,;]+/)`); `count ∈ [0, 9]`;
+  внутреннее `count` хода = `matchCount == 0 ? 25 : matchCount + 1` (шифровка «0» —
+  «все 25 слов»); событие `SpymasterHint` несёт **исходное** число.
+
+Примеры ack (живьём, smoke-тест):
 
 ```json
-{ "kind": 1, "gameId": "B2Tj39Cr", "playersCount": 2 }
+{ "ok": true, "data": { "roomId": "aoE8LfGw" } }
+{ "ok": false, "error": { "code": 3, "message": "Room not found" } }
+{ "ok": false, "error": { "code": 7, "message": "Current game is not finished yet" } }
 ```
 
-Отправляется **всем** игрокам комнаты (кроме уходящего при `PlayerLeft` — он уходит,
-тогда когда комната не опустела). `playersCount` — размер множества сокетов комнаты.
-Используется клиентом для счётчика «N он-лайн».
+### Push'и сервер → клиент
 
-**`GameEvent` (`kind` = 4)** — доменное событие игры:
+| Событие | Payload | Когда |
+|---|---|---|
+| `room:state` | `{playersCount, gamesInRoom, isFinished}` | join/leave/смена состава; счётчик «N он-лайн» |
+| `game:started` | `{gameStatus}` | новый раунд; **каждому сокету индивидуально** (доска role-aware) |
+| `game:event` | `{event, move, blueLeft, redLeft}` | uncover/hint/finish — всем членам io-комнаты `room:<id>` |
 
-```json
-{
-  "kind": 4,
-  "gameId": "G3wWQ8IR",
-  "blueLeft": 9, "redLeft": 8,
-  "event": { "kind": 1, "hint": "alpha", "side": 2, "count": 2 },
-  "move": { "hint": "alpha", "side": 2, "count": 3, "isInited": true, "isFinished": false }
-}
-```
-
-Возможные `event`:
+Форма `event` (та же, что в старом протоколе):
 
 | `event.kind` | Форма | Когда |
 |---|---|---|
-| `0` AgentUncovered | `{"kind":0,"side":<Side>,"index":<i>}` | раскрытие агента (side — **открытая** сторона, т.е. публичная информация) |
+| `0` AgentUncovered | `{"kind":0,"side":<Side>,"index":<i>}` | раскрытие агента (side — **открытая** сторона, публичная информация) |
 | `1` SpymasterHint | `{"kind":1,"side":<PlayerSide>,"hint":"...","count":<исходное число>}` | капитан отправил шифровку |
 | `2` GameFinished | `{"kind":2,"sideWinner":<PlayerSide>}` | игра завершена |
 
 Поле `move` — актуальный ход после события; `blueLeft/redLeft` — актуальные счётчики.
-Клиент обновляет доску/лог/счётчики из этого сообщения (отдельно имя агента не передаётся —
+Клиент обновляет доску/лог/счётчики из этого сообщения (имя агента не передаётся —
 клиент берёт его из локального `board[index].name`).
 
-**`JoinGame` (`kind` = 0)** — сервер перенаправляет игроков на новую игру цепочки:
+`GameStatus` (в ack `room:join`/`room:new-game` и в push `game:started`):
 
 ```json
-{ "kind": 0, "gameId": "kxBemjJJ" }
+{
+  "id": "B2Tj39Cr",
+  "redLeft": 8, "blueLeft": 9,
+  "move": {"side": 2, "hint": "", "count": 0, "isFinished": false, "isInited": false},
+  "isFinished": false,
+  "gameInRoom": 1,
+  "log": [],
+  "board": [ {"name": "борт", "side": 0}, "... 25 элементов" ]
+}
 ```
-
-Отправляется игрокам **предыдущей** игры при создании linked-игры (`gamesChain$`).
-Клиент выполняет `navigation.toJoinGame(gameId)` — переход на страницу выбора роли новой игры.
-
-**`Ping` (`kind` = 3)** — определён в `api/ws/game_messages.ts`, но **никогда не отправляется**
-(сервер использует protocol-level `ws.ping()`; клиент его не обрабатывает). Мёртвый контракт.
 
 ### Жизненный цикл соединения
 
-- При открытии сокета сервер печатает в лог IP клиента (`x-forwarded-for` или
-  `remoteAddress`) и общий счётчик клиентов.
-- При закрытии — декремент счётчика, отцепление от комнаты, `PlayerLeft` остальным.
-- Каждые 10 секунд сервер делает `ws.ping(1)` каждому подключённому сокету; при ошибке
-  ping игрок отцепляется от комнаты (защита от «зависших» соединений за nginx).
-- Клиентский rxjs-стрим переподключается сам (`retryWhen` + `delay(2000)`); после каждого
-  reopen клиент заново шлёт `JoinGame` и запрашивает REST-статус (состояние восстанавливается).
+- При открытии сокета сервер печатает в лог `socket.id` и общий счётчик клиентов.
+- При закрытии (в т.ч. при закрытии вкладки) — декремент счётчика, `leaveRoom`
+  (сессия убирается, остальным уходит `room:state`).
+- Разрыв соединения: socket.io переподключается сам (клиент: `reconnectionDelay: 2000`);
+  после reconnect фронт заново шлёт `room:join` — серверный ack = полный resync
+  (никаких самодельных retry-циклов и повторных HTTP-запросов, как в старой архитектуре).
+- Сессия игрока привязана к `socket.id`: при reconnect это **новая** сессия (старая
+  снимается disconnect'ом предыдущего соединения). Игрок — анонимная socket-сессия,
+  не человек (итерация 1).
 
-Исходники протокола: `server/src/api/ws/game_messages.ts`; обработка —
-`server/src/app/service/games_gateway.ts`; клиент — `frontend/src/app/services/game.service.ts`.
+Исходники протокола: `server/src/api/io/`; сервер — `server/src/app/service/rooms_gateway.ts`;
+клиент — `frontend/src/app/services/room.service.ts`.

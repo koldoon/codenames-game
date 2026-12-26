@@ -1,28 +1,45 @@
-%% ER-диаграмма сущностей в памяти (БД нет)
-%% Источник: server/src/model/*.ts, games_service.ts (games.json)
+%% ER-диаграмма сущностей в памяти (БД нет; архитектура «комнаты», docs/technical/16)
+%% Источник: server/src/model/*.ts, room_store.ts (rooms.json)
 erDiagram
-    GAME ||--o{ AGENT : "board (ровно 25)"
-    GAME ||--|| GAME_MOVE : "move (текущий ход)"
-    GAME ||--o{ GAME_EVENT : "events (лог, без лимита)"
-    GAME ||--o| GAME : "rootGame / lastGame (цепочка)"
-    DICTIONARY ||--o{ GAME : "getRandomWords(25)"
+    ROOM ||--o{ PLAYER_SESSION : "players (runtime-only, не сохраняется)"
+    ROOM ||--|| GAME_MODEL : "currentGame (активный раунд)"
+    ROOM ||--o{ ROOM_GAME_RECORD : "gamesHistory (завершённые раунды)"
+    GAME_MODEL ||--o{ AGENT : "board (ровно 25)"
+    GAME_MODEL ||--|| GAME_MOVE : "move (текущий ход)"
+    GAME_MODEL ||--o{ GAME_EVENT : "events (лог, без лимита)"
+    DICTIONARY ||--o{ GAME_MODEL : "getRandomWords(25)"
 
-    GAME {
+    ROOM {
+        string id PK "generateId(8) — стабильная ссылка всей игры"
+        int dictionaryId "индекс словаря комнаты"
+        date createdAt "когда создана"
+        date lastActivityAt "touch на join/leave/ход/событие (cleanup 1ч)"
+        int gamesInRoom "номер текущего раунда (замена gameInChain)"
+    }
+    PLAYER_SESSION {
+        string socketId PK "id сокета socket.io"
+        int playerType "0 Regular / 1 Spymaster"
+        date joinedAt "когда вошёл"
+    }
+    ROOM_GAME_RECORD {
+        string id PK "id раунда"
+        int gamesInRoom "номер раунда в комнате"
+        date finishedAt "когда завершён"
+    }
+    GAME_MODEL {
         string id PK "generateId(8), 58-символьный алфавит, Math.random"
         int boardSize "= 25, readonly"
+        int indexInRoom "номер раунда в комнате (1-based, ставит RoomsService)"
         date lastModified "обновляется только в uncoverAgent"
         int redLeft "старт 8, +1 стартовавшей стороне"
         int blueLeft "старт 8, +1 стартовавшей стороне"
         bool isFinished "завершена ли игра"
-        int gameInChain "1 у корня, +1 на каждое звено"
-        string rootGame "id корня цепочки (в games.json)"
-        string lastGame "id последней игры (в games.json)"
     }
     AGENT {
         int index "0..24, позиция на доске"
         string name "слово из словаря"
         int side "0 UNKNOWN / 1 RED / 2 BLUE / 3 ASSASSIN / 4 NEUTRAL"
-        bool uncovered "раскрыт ли (Regular в REST не получает это поле)"
+        bool uncovered "раскрыт ли (Regular в status не получает это поле)"
     }
     GAME_MOVE {
         string hint "слово-шифровка"

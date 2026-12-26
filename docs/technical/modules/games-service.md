@@ -1,5 +1,10 @@
 # Модуль: `GamesService`
 
+> ⚠ **Устарел (декабрь 2026).** Модуль удалён при переходе на архитектуру «комнаты +
+> socket.io» ([16-rooms-and-socketio.md](../16-rooms-and-socketio.md)). Действующие аналоги:
+> `RoomsService` + `DictionariesService` + `InMemoryRoomStore`. Документ сохранён как
+> историческая справка по архитектуре «цепочек игр».
+
 Файл: `server/src/app/service/games_service.ts`. Ядро сервера: управление жизненным циклом
 игр, загрузка словарей, очистка, снимок состояния. Реализует `OnApplicationInit`.
 

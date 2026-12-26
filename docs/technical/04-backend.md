@@ -1,12 +1,15 @@
 # 04. Серверная часть (backend)
 
-Корень: `server/`. Код — TypeScript (strict, target es2017, CommonJS). Структура: `app/`
+Корень: `server/`. Код — TypeScript (strict, target es2017, CommonJS, `skipLibCheck`). Структура: `app/`
 (приложение: контроллеры + сервисы), `model/` (предметная модель), `api/` (контракты),
 `core/` (инфраструктура). Точка входа — `src/main.ts`.
 
-Углублённо про ядро: [modules/games-service.md](modules/games-service.md),
-[modules/games-gateway.md](modules/games-gateway.md), [modules/game-model.md](modules/game-model.md),
-[modules/logecom.md](modules/logecom.md).
+> **Архитектура игр — «комнаты + socket.io»** (итерация 1, декабрь 2026).
+> Полная спецификация с мотивацией и протоколом решений —
+> [16-rooms-and-socketio.md](16-rooms-and-socketio.md). Старая архитектура
+> «цепочка игр + express-ws» удалена; её разбор в
+> [modules/games-service.md](modules/games-service.md) и
+> [modules/games-gateway.md](modules/games-gateway.md) — историческая справка.
 
 ## 4.1. Точка входа: `src/main.ts`
 
@@ -25,7 +28,7 @@ new Application(config.httpPort);
 
 ## 4.2. `Application` (`src/app/application.ts`)
 
-Единственный класс, знающий про express. Конструктор:
+Единственный класс, знающий про express и http-сервер. Конструктор:
 
 1. читает `version` из файла `dist/server/version` (пишется `postbuild` из git HEAD);
 2. вешает обработчики `unhandledRejection` / `uncaughtException` — **только логируют**,
@@ -36,11 +39,13 @@ new Application(config.httpPort);
 `bootstrap()`:
 
 ```
-express() → express_ws(app)                       // WS-обёртка над тем же HTTP-сервером
+express() → http.createServer(app)                // socket.io цепляется к этому серверу
 requestContext = new ExpressRequestContext<RequestContextData>()
-gamesService  = new GamesService()
-gamesGateway  = new GamesGateway(ws.app, gamesService)
-gamesController, dictionariesController, statController,
+dictionariesService = new DictionariesService()
+roomStore = new InMemoryRoomStore(dataDir/rooms.json)
+roomsService  = new RoomsService(dictionariesService, roomStore)
+roomsGateway  = new RoomsGateway(httpServer, roomsService)
+dictionariesController, statController,
 frontendController, notFoundController, errorsController   // все получают (app, ...) в конструктор
 
 app.use(helmet())
@@ -49,56 +54,37 @@ app.use(helmet())
    .use(expressRequestIdMiddleware(requestContext))  // id (счётчик) + uid (4 символа)
    .use(expressLogMiddleware(req => requestContext.get(req).uid))
 
-await initModules(gamesService, gamesController, dictionariesController,
-                  gamesGateway, statController, notFoundController,
+await initModules(dictionariesService, roomsService, roomsGateway,
+                  dictionariesController, statController, notFoundController,
                   frontendController, errorsController)   // порядок: строго этот
 
-await app.listen(Number(port), '0.0.0.0')
+await httpServer.listen(Number(port), '0.0.0.0')
 ```
 
 Все модули реализуют `OnApplicationInit` (`core/on_application_init.ts`) — метод `init()`,
 в котором сами навешивают маршруты/подписки. Зависимости передаются только через конструкторы
 (ручной DI). Порядок инициализации критичен — обоснование в [02-architecture.md](02-architecture.md#23-порядок-инициализации-важен).
+Особенности: `roomsService.init()` восстанавливает комнаты из `rooms.json` и запускает
+cleanup-цикл; `roomsGateway.init()` создаёт `socket.io.Server` поверх http-сервера
+(до `listen` — это допустимо, io подписывается на события сервера).
 
 ## 4.3. Контроллеры (`src/app/controller/`)
 
-Все контроллеры тонкие: распаковка параметров → вызов сервиса → обёртка в response-тип.
-Асинхронные обработчики обёрнуты в `asyncJson()` (`core/express/async_json.ts`):
-`res.json(await handler(req))`, ошибки → `next(e)`.
-
-### `GamesController` — `/api/games`
-
-```ts
-Router()
-  .get('/create',                              asyncJson(this.createGame))
-  .get('/:gameId/status',                      asyncJson(this.getGameStatus))
-  .get('/:gameId/agents/:agentId/uncover',     asyncJson(this.uncoverAgent))
-  .post('/:gameId/commit-code', json(),        asyncJson(this.commitCode))
-```
-
-| Метод | Handler | Параметры | Сервис |
-|---|---|---|---|
-| GET `/api/games/create` | `createGame` | query: `dict` (число, по умолчанию 0), `from` (id предыдущей игры) | `createNewGame(Number(dict) || 0, String(from))` |
-| GET `/api/games/:gameId/status` | `getGameStatus` | query: `player` (число → `PlayerType`) | `getGameStatus(gameId, Number(player))` |
-| GET `/api/games/:gameId/agents/:agentId/uncover` | `uncoverAgent` | params: `agentId` → число | `uncoverAgent(gameId, Number(agentId))` |
-| POST `/api/games/:gameId/commit-code` | `commitCode` | body: `{message: string}` (через `express.json()`) | `commitCode(gameId, message)` |
-
-Замечания:
-
-- `Number(dict) || 0` — некорректный/пустой `dict` молча превращается в 0 (первый словарь).
-- `String(from)` при отсутствующем `from` даёт строку `"undefined"` — сервис трактует
-  как «предыдущей игры нет», потому что `this.games.get("undefined")` вернёт undefined.
-  Хрупко, но работает (см. [14-technical-debt.md](14-technical-debt.md)).
-- Распознавание роли — только по query-параметру `player`, серверу «верят» на слово.
+REST — только вспомогательный слой (словари и статистика). Все игровые операции
+идут через socket.io (`RoomsGateway`, §4.5). Контроллеры тонкие: распаковка параметров →
+вызов сервиса → обёртка в response-тип. Асинхронные обработчики обёрнуты в `asyncJson()`
+(`core/express/async_json.ts`): `res.json(await handler(req))`, ошибки → `next(e)`.
 
 ### `DictionariesController` — `/api/dictionaries`
 
-GET `/index` → `{dictionaries: GamesService.getDictionaries()}`.
+GET `/index` → `{dictionaries: DictionariesService.getDictionaries()}`.
+Используется resolve'ом страницы `/room/new` на фронте.
 
 ### `StatController` — `/api/stat`
 
 GET `/info` → `{clientsConnected, totalGamesPlayed, upTime (pretty-ms), version}`.
-`version` — конструкторный параметр (git-коммит из `dist/server/version`).
+`clientsConnected` — из `RoomsGateway.clientsCount`; `version` — конструкторный параметр
+(git-коммит из `dist/server/version`).
 
 ### `FrontendController`
 
@@ -140,87 +126,136 @@ onHttpError(err, req, res, next) {
   в plain-объект → в ответе будут `message`, `name`, `statusCode`, и (если задан) `code`
   из `ErrorCode`. В development-режиме также прилетает `stack` (проверено живьём).
 - Не-HttpError → 500 с общим сообщением (детали только в логе).
+- Игровые ошибки через socket.io сюда **не попадают**: гейтвей ловит их сам и превращает
+  в ack-конверт (`RoomsGateway.ackFailFrom`).
 
-## 4.4. `GamesService` (`src/app/service/games_service.ts`) — ядро
+## 4.4. Игровое ядро: `RoomsService` + `DictionariesService`
 
-Полный разбор — [modules/games-service.md](modules/games-service.md). Кратко:
+Полный разбор архитектуры — [16-rooms-and-socketio.md](16-rooms-and-socketio.md). Кратко:
+
+### `DictionariesService` (`src/app/service/dictionaries_service.ts`)
+
+Загружает `*.yaml` из `dist/data/` при старте (сортировка по имени файла; id словаря =
+индекс: 0 = `1-gaga.yaml`, 1 = `2-denull.yaml`, 2 = `3-adult.yaml`).
+Методы: `getDictionaries()` (карты `DictionaryDescription` + 5 случайных слов примера),
+`getRandomWords(dictionaryId, count)` (404 `DictionaryNotFound` при неверном индексе).
+
+### `RoomsService` (`src/app/service/rooms_service.ts`)
 
 **Состояние:**
 
 ```ts
 totalGamesPlayed = 0;
-gameEvents$ = new Subject<{game, event}>();     // шина доменных событий
-gamesChain$  = new Subject<{prevGameId, nextGameId}>();
-dictionaries: Dictionary[] = [];                // загружается из dist/data/*.yaml
-games = new Map<GameId, GameModel>();
-dataDir = appRoot/../data;  lastGamesFile = dataDir/games.json;
+gameEvents$     = new Subject<{room, event}>();   // шина доменных событий (uncover/hint/finish)
+playersChanged$ = new Subject<Room>();            // состав игроков изменился
+gameStarted$    = new Subject<{room, game}>();    // начат новый раунд
+store: RoomStore;                                 // InMemoryRoomStore (шов под MongoDB)
 ```
 
-**`init()`**: подписка на SIGINT/SIGTERM → `storeGames()`; `loadDictionaries()`;
-`loadGames()`; `beginOldGamesRemovingCycle(1 час)`.
+**`init()`**: обработчики SIGINT/SIGTERM → `store.saveAll()` + exit; `store.loadAll()`
+(восстановление из `rooms.json`); удаление устаревшего `games.json` (решение #6 спеки);
+`beginRoomsCleanupCycle(1 час)`.
 
 **Публичные методы:**
 
 | Метод | Поведение |
 |---|---|
-| `getDictionaries()` | карта словарей в `DictionaryDescription` + `words_example` (5 случайных слов) |
-| `createNewGame(dictionaryId, prevGameId?)` | валидирует словарь; если `prevGameId` и у предыдущей игры уже есть «активная» (последняя) игра цепочки — возвращает её id (дедупликация); иначе создаёт `GameModel`, инициализирует доской из 25 случайных слов, линкует в цепочку (`rootGame`, `lastGame`, `gameInChain`), публикует в `gamesChain$` |
-| `getGameStatus(gameId, playerType)` | берёт **активную** игру цепочки; для `Spymaster` — реальные стороны всех агентов; для `Regular` — сторона только у раскрытых, у остальных `UNKNOWN` (и поле `uncovered` вообще не сериализуется) |
-| `uncoverAgent(gameId, agentIndex)` | 404 если игры/агента нет; `game.uncoverAgent()`; 400 если нельзя; рассылает новые события в `gameEvents$`; при завершении игры инкрементит `totalGamesPlayed` |
-| `commitCode(gameId, message)` | парсит `"слово число"` (разделители пробел/запятая/точка с запятой); валидирует `count ∈ [0, 9]`; `game.commitHint()`; 400 если игра завершена; публикует последнее событие |
+| `createRoom(dictionaryId)` | создаёт `Room` + первый раунд (`gamesInRoom = 1`), сохраняет, возвращает комнату |
+| `getRoom(roomId)` | 404 `RoomNotFound` если комнаты нет |
+| `joinRoom(roomId, session)` | регистрирует `PlayerSession {socketId, playerType, joinedAt}` (замена по socketId — resync-safe), touch, `playersChanged$` |
+| `leaveRoom(roomId, socketId)` | убирает сессию, touch, `playersChanged$` |
+| `getRoomState(room)` | `{playersCount, gamesInRoom, isFinished}` |
+| `getGameStatus(room, playerType)` | role-aware доска: `Spymaster` — реальные стороны всех агентов; `Regular` — сторона только у раскрытых, у остальных `UNKNOWN` (поле `uncovered` не сериализуется) |
+| `startNextGame(roomId)` | 400 `GameNotFinished` если текущий раунд не закончен; иначе новый `GameModel` (`indexInRoom = ++gamesInRoom`), `gameStarted$` |
+| `uncoverAgent(roomId, agentIndex)` | 404 если комнаты/агента нет; `game.uncoverAgent()`; 400 `UncoverNotAllowed` если нельзя; рассылает новые события в `gameEvents$`; при завершении — `totalGamesPlayed++` и запись в `gamesHistory` |
+| `commitCode(roomId, message)` | парсит `"слово число"` (разделители пробел/запятая/точка с запятой); валидирует `count ∈ [0, 9]`; `game.commitHint()`; 400 `GameIsFinished` если раунд завершён; публикует событие |
 
 **Фоновые/служебные:**
 
-- `beginOldGamesRemovingCycle(intervalMs)` — рекурсивный цикл: удаляет игры, у которых
-  `now - getActiveGame().lastModified > intervalMs`. Ключевой нюанс: сравнивается дата
-  **активной (последней) игры цепочки**, поэтому цепочка живёт, пока «свежа» хотя бы её
-  последняя игра (comment в коде объясняет: игрок может войти по ссылке на любую игру цепочки).
-  Побочный дефект: лог всегда печатает `games_removed: 0` (переменная `const gamesRemoved = 0`).
-- `storeGames()` — `JSON.stringify` всех игр с replacer'ом (ссылки `rootGame`/`lastGame`
-  заменяются на id), запись в `games.json`, `process.exit()`.
-- `loadGames()` — чтение `games.json`, восстановление через `serialization.extract()`
-  (без декораторов → «сырое» извлечение по типам целевых полей), затем второй проход
-  восстанавливает ссылки `rootGame`/`lastGame` по id.
-- `loadDictionaries()` — `readdirSync(dataDir)`, фильтр `*.yaml`, **сортировка по имени файла**;
-  id словаря = индекс в массиве (0 = `1-gaga.yaml`, 1 = `2-denull.yaml`, 2 = `3-adult.yaml`).
+- `beginRoomsCleanupCycle(intervalMs)` — рекурсивный цикл: удаляет комнаты, у которых
+  `now - lastActivityAt > intervalMs` (1 час). В отличие от cleanup'а цепочки игр,
+  комната — единичная сущность: держать «предков цепочки» больше не нужно.
+- `startNextRound(room)` — общий механизм первого и последующих раундов: история
+  законченного раунда → новый `GameModel` → `gameStarted$`.
+- `rememberFinishedGame(room, game)` — запись `{id, gamesInRoom, finishedAt}` в
+  `gamesHistory` (идемпотентна по id игры).
 
-## 4.5. `GamesGateway` (`src/app/service/games_gateway.ts`) — WebSocket
+### `RoomStore` (`src/app/service/room_store.ts`) — шов под БД
 
-Полный разбор — [modules/games-gateway.md](modules/games-gateway.md). Кратко:
+```ts
+interface RoomStore {
+    get(roomId): Promise<Room | null>;
+    save(room): Promise<void>;
+    delete(roomId): Promise<void>;
+    listStale(olderThanMs): Promise<Room[]>;
+    saveAll?(): Promise<void>;   // только in-memory: снапшот на диск
+    loadAll?(): Promise<void>;   // только in-memory: восстановление со диска
+}
+```
 
-**Состояние:** `clientsCount`, `gamePlayers: Map<GameId, Set<WebSocket>>`,
-`playerGame: Map<WebSocket, GameId>`.
+Итерация 1 — `InMemoryRoomStore` (Map + `rooms.json`): presence игроков
+(`players`) **не сохраняется**; `currentGame` сериализуется как plain-объект, при чтении
+восстанавливается через `serialization.extract(new GameModel(), …)`. Итерация 2 —
+`MongoRoomStore` (коллекции rooms/games); `RoomsService` и гейтвей не знают о смене
+бэкенда.
 
-**`init()`**: `app.ws('/api/stream', onClientConnected)`; цикл ping/pong (10 с); подписка
-на `gameEvents$` и `gamesChain$`.
+## 4.5. `RoomsGateway` (`src/app/service/rooms_gateway.ts`) — socket.io
 
-- `onClientConnected(ws, req)` — инкремент счётчика, лог IP (`x-forwarded-for` или
-  `remoteAddress`), обработчики `close` и `message`. **`JSON.parse` в обработчике сообщений
-  без try/catch** — некорректный JSON выбросит исключение в конвейер процесса
-  (см. [14-technical-debt.md](14-technical-debt.md)).
-- `onJoinGame(ws, gameId)` — `movePlayerToGame` + рассылка `PlayerJoined` с числом игроков.
-- `movePlayerToGame(ws, toGameId)` — перемещает сокет между комнатами; если старая комната
-  опустела — удаляет её запись и НЕ шлёт `PlayerLeft`; иначе шлёт `PlayerLeft`.
-- Подписка на `gameEvents$` → `GameEventMessage` всем игрокам игры;
-  на `gamesChain$` → `JoinGameMessage` игрокам **предыдущей** игры (клиент редиректит на новую).
-- `beginClientsPingPongCycle` — раз в 10 с `ws.ping(1)` каждому подключённому сокету
-  (nginx рвёт неактивные соединения через 30 с); при ошибке — отцепить игрока.
+Единственный realtime-транспорт. `socket.io@4` поверх того же http-сервера, что и express
+(namespace `/`, `serveClient: false` — клиент бандлится на фронте).
+
+**Настройки:** `pingInterval: 25000`, `pingTimeout: 20000` (heartbeat встроен в socket.io —
+самодельный ping-цикл старый гейтвей заменял больше не нужен), `transports: ['websocket', 'polling']`
+(fallback чинит «плохое соединение»; nginx-конфиг трогать не пришлось: `location /`
+проксирует всё с Upgrade-заголовками).
+
+**Состояние:** `io: Server`, `clientsCount`, `socketRooms: Map<socketId, roomId>`
+(для очистки при disconnect).
+
+**Запросы (C→S) — все с ack-колбэком:** `room:create`, `room:join`, `room:new-game`,
+`game:uncover`, `game:hint`. Контракты и формы ответов —
+[16-rooms-and-socketio.md §16.4](16-rooms-and-socketio.md) и `src/api/io/`.
+
+Ошибки сервисов (http-errors с `code` из `ErrorCode`) ловятся в каждом обработчике и
+превращаются в `ackFail(code, message)` (`ackFailFrom`); 500-е дополнительно логируются.
+
+**Push (S→C):** подписка на Subject'ы `RoomsService`:
+
+- `gameEvents$` → `game:event` всем членам io-комнаты `room:<id>`;
+- `playersChanged$` → `room:state` всем членам;
+- `gameStarted$` → `game:started` **каждому сокету индивидуально** (board role-aware:
+  капитану — с сторонами, рядовому — без; роль берётся из `room.players` сессий).
+
+**Жизненный цикл сокета:** `connection` → навешивание обработчиков; `room:join` →
+`attachSocketToRoom` (если сокет пришёл из другой комнаты — сначала покидает её: leave +
+`leaveRoom`); `disconnect` → `leaveRoom` + очистка `socketRooms`.
+
+**Доверенная роль** (tech debt, [14-technical-debt.md](14-technical-debt.md)): `playerType`
+приходит от клиента в `room:join` и серверу «верят» — как и в старой архитектуре.
+Аутентификация игроков — вне итерации 1.
 
 ## 4.6. Модель (`src/model/`)
 
 ### `GameModel` (`game_model.ts`)
 
-Главная сущность. Поля: `boardSize = 25`, `id = generateId(8)`, `board: Agent[]`,
+Раунд игры внутри комнаты. Поля: `boardSize = 25`, `id = generateId(8)`, `board: Agent[]`,
 `move: GameMove`, `events: GameEvent[]`, `redLeft/blueLeft = 8`, `isFinished`,
-`lastModified: Date`, `rootGame`/`lastGame` (в конструкторе — ссылки на себя),
-`gameInChain = 1`.
+`lastModified: Date`, `indexInRoom` (номер раунда в комнате, выставляется `RoomsService`).
 
-Методы: `getActiveGame()` (= `rootGame.lastGame`), `getMainGame()` (= `rootGame`),
-`init(names)`, `uncoverAgent(index)`, `commitHint(hint, matchCount)`,
+Методы: `init(names)`, `uncoverAgent(index)`, `commitHint(hint, matchCount)`,
 приватный `createRandomizedAgentsSidesList(boardSize)`.
+Поля цепочки (`rootGame`/`lastGame`/`gameInChain`) удалены вместе с архитектурой цепочек.
 
 Алгоритмы подробно — [08-business-logic.md](08-business-logic.md) и
 [modules/game-model.md](modules/game-model.md).
+
+### `Room` (`room.ts`)
+
+Комната = стабильная ссылка всей игры. Поля: `id` (slug 8 символов; не `readonly` —
+восстанавливается из `rooms.json`), `dictionaryId`, `createdAt`, `lastActivityAt`
+(touch на join/leave/ход/событие — питание cleanup-цикла), `players: PlayerSession[]`
+(runtime-only, не сохраняется), `currentGame: GameModel | null`, `gamesHistory:
+RoomGameRecord[]`, `gamesInRoom`.
 
 ### Остальные файлы модели
 
@@ -244,28 +279,21 @@ dataDir = appRoot/../data;  lastGamesFile = dataDir/games.json;
    - `param` может быть строкой/числом (сообщение/код) или парой `[code, message]`
      (формат `createGameError`). Если передана пара — `error.code = code`.
 2. **`core/create_game_error.ts`** — `createGameError(code)` возвращает
-   `[code, ErrorMessage[code] || ErrorCode[code]]`. Для `ErrorCode.WrongSpymasterHint`
-   сообщение не задано в `ErrorMessage` → в ответ попадёт строка `'WrongSpymasterHint'`
-   (имя члена enum).
+   `[code, ErrorMessage[code] || ErrorCode[code]]`.
 3. **`ErrorCode`** (`api/api_error.ts`): `GameIsFinished=0, UncoverNotAllowed=1,
-   WrongSpymasterHint=2, GameNotFound=3, AgentNotFound=4, DictionaryNotFound=5`.
-   Человекочитаемые сообщения — в `ErrorMessage` (не для всех кодов).
-4. **Контроллеры** не ловят ошибки сами — их делает `asyncJson()`.
-5. **`ErrorsController`** — финальная точка (см. §4.3).
+   WrongSpymasterHint=2, RoomNotFound=3, AgentNotFound=4, DictionaryNotFound=5,
+   NoActiveGame=6, GameNotFinished=7`. Человекочитаемые сообщения — в `ErrorMessage`.
+4. **REST-контроллеры** не ловят ошибки сами — их делает `asyncJson()` + `ErrorsController`.
+5. **Socket-гейтвей** ловит ошибки сам в каждом обработчике и отвечает ack-конвертом
+   `{ok: false, error: {code, message}}` — HTTP-статусов в игровом пути нет вовсе.
 
-Примеры реальных ответов (проверено запуском, development-режим):
+Примеры ack-ответов с ошибками (проверено smoke-тестом):
 
 ```
-404 GameNotFound:    {"stack":"NotFoundError: Game not found\n ...","message":"Game not found",
-                      "name":"NotFoundError","code":3}
-400 UncoverNotAllowed:{"message":"Agent is already uncovered or game or move is finished or not yet inited",
-                      "name":"BadRequestError","code":1, "stack":...}
-400 range:           {"message":"Invalid code word match count Expected: [0-9], got NaN",
-                      "name":"BadRequestError"}          // без code — assert.range его не ставит
-404 api не найден:   {"message":"__no_log_error__","name":"NotFoundError","stack":...}
+room:join в несуществующую комнату → {ok:false, error:{code:3, message:"Room not found"}}
+uncover раскрытой карты           → {ok:false, error:{code:1, message:"Agent is already uncovered or ..."}}
+room:new-game во время игры       → {ok:false, error:{code:7, message:"Current game is not finished yet"}}
 ```
-
-В production (`NODE_ENV=production`) поле `stack` удаляется до отправки.
 
 ## 4.8. `core/` — инфраструктурные утилиты
 
@@ -273,11 +301,11 @@ dataDir = appRoot/../data;  lastGamesFile = dataDir/games.json;
 |---|---|---|
 | `assert.ts` | утверждения → HTTP-ошибки | type-guard'ы `asserts value`; см. §4.7 |
 | `create_game_error.ts` | согласованная пара `[code, message]` | защита от copy/paste-ошибок |
-| `serialization.ts` | `extract(target, source)` — десериализация plain-объекта в типизированный экземпляр | декораторы `@ExtractType/@ExtractArray/@ExtractEnum` + «сырой» путь по типам полей целевого объекта; кэширование injection-map по конструкторам; **в проде используется только в `loadGames()`** (GameModel без декораторов); вдохновлено as3-vanilla |
+| `serialization.ts` | `extract(target, source)` — десериализация plain-объекта в типизированный экземпляр | декораторы `@ExtractType/@ExtractArray/@ExtractEnum` + «сырой» путь по типам полей целевого объекта; кэширование injection-map по конструкторам; **в проде используется в `InMemoryRoomStore.loadAll()`** (восстановление `GameModel` без декораторов); вдохновлено as3-vanilla |
 | `serialize_error.ts` | flat-копия собственных свойств ошибки | для JSON-ответов |
-| `bind_class.ts` | bind всех методов экземпляра к `this` | вызывается в конструкторах GamesService/GamesGateway/GameModel/контроллеров; **используется и на фронте** (PageBoardComponent) |
-| `generate_id.ts` | `generateId(length)` из алфавита без неоднозначных символов (`023456789abc...`, 58 символов) | `Math.random()`, **не криптографически стойкий**; для id игр (8 симв.) и request-uid (4 символа) |
-| `async_delay.ts` | `asyncDelay(ms, data?)` | рекурсивные циклы очистки/ping |
+| `bind_class.ts` | bind всех методов экземпляра к `this` | вызывается в конструкторах RoomsService/RoomsGateway/DictionariesService/RoomStore/GameModel/контроллеров; **используется и на фронте** (PageBoardComponent) |
+| `generate_id.ts` | `generateId(length)` из алфавита без неоднозначных символов (`023456789abc...`, 58 символов) | `Math.random()`, **не криптографически стойкий**; для id игр и комнат (8 симв.) и request-uid (4 символа) |
+| `async_delay.ts` | `asyncDelay(ms, data?)` | рекурсивные циклы очистки |
 | `is_primitive.ts` | `value !== Object(value)` | для сериализации |
 | `no_log_error.ts` | константа-маркер `'__no_log_error__'` | 404 сканеров |
 | `on_application_init.ts` | интерфейс `init()` | контракт модулей |
@@ -302,21 +330,28 @@ dataDir = appRoot/../data;  lastGamesFile = dataDir/games.json;
 
 - `player_type.ts` — `enum PlayerType {Regular=0, Spymaster=1}`;
 - `api_error.ts` — `ErrorCode` + `ErrorMessage`;
-- `game_status.ts` — `GameStatus` (то, что отдаёт `/status`);
+- `game_status.ts` — `GameStatus` (role-aware статус раунда: board/move/счётчики/log/`gameInRoom`);
 - `dictionary_description.ts` — `DictionaryDescription`;
-- `http/*` — по паре файлов на запрос/ответ каждого endpoint'а;
-- `ws/game_messages.ts` — `Message` union + `enum MessageKind
-  {JoinGame=0, PlayerJoined=1, PlayerLeft=2, Ping=3, GameEvent=4}`.
+- `http/dictionaries_index_response.ts` — единственный оставшийся REST-контракт;
+- `io/ack.ts` — ack-конверт `{ok:true, data} | {ok:false, error:{code, message}}` +
+  хелперы `ackOk`/`ackFail`;
+- `io/room_messages.ts` — `IoEvent` (имена событий, общий источник истины для сервера
+  и фронта) + payload-типы всех запросов/ответов/push'ей.
 
 Эти же файлы импортирует фронтенд (общие контракты без отдельного пакета).
+Старый `ws/game_messages.ts` (union `Message` + `MessageKind`) удалён — socket.io
+события типизированы именованными интерфейсами, а не discriminated union'ом.
 
 ## 4.10. Транзакции, БД, файлы
 
-- **БД нет.** Все данные — в памяти процесса.
-- **Единственная файловая запись** — `dist/data/games.json` при SIGINT/SIGTERM
-  (`storeGames`) и чтение при старте (`loadGames`). Атомарности записи нет
+- **БД нет** (итерация 1). Все данные — в памяти процесса; шов `RoomStore` готовит
+  итерацию 2 (MongoDB, [16-rooms-and-socketio.md §16.6](16-rooms-and-socketio.md)).
+- **Единственная файловая запись** — `dist/data/rooms.json` при SIGINT/SIGTERM
+  (`InMemoryRoomStore.saveAll`) и чтение при старте (`loadAll`). Атомарности записи нет
   (прямой `writeFileSync`; падение в момент записи повредит файл — при чтении ошибка
-  ловится и логируется, игры просто не восстановятся).
-- **Транзакций нет** и не нужно: операции над игрой синхронны внутри `GameModel`
+  ловится и логируется, комнаты просто не восстановятся). Presence игроков не сохраняется.
+- Устаревший `dist/data/games.json` (формат цепочки игр) при старте **удаляется**
+  (`RoomsService.removeObsoleteGamesFile`, решение #6 спеки).
+- **Транзакций нет** и не нужно: операции над комнатой синхронны внутри `GameModel`
   (JS однопоточен, `await`-ов внутри критических секций нет).
 - Чтение словарей — только при старте; изменение YAML в рантайме не подхватывается.

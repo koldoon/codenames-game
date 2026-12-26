@@ -8,9 +8,9 @@
 flowchart LR
     subgraph Browser["Браузер (Angular 9 SPA)"]
         UI["Компоненты страниц<br/>(board / join / new-game / ...)"]
-        GS["GameService (singleton)<br/>+ rxjs webSocket"]
+        RS["RoomService (singleton)<br/>+ socket.io-client"]
         DS["DictionariesService"]
-        UI --> GS
+        UI --> RS
         UI --> DS
     end
 
@@ -18,36 +18,36 @@ flowchart LR
         direction TB
         subgraph HTTP["HTTP-слой (Express)"]
             MW["Middleware:<br/>helmet → compression →<br/>requestContext → requestId →<br/>expressLog"]
-            GC["GamesController<br/>/api/games/*"]
             DC["DictionariesController<br/>/api/dictionaries/*"]
             SC["StatController<br/>/api/stat/*"]
             NF["NotFoundController<br/>/api*, /*.php*"]
             FC["FrontendController<br/>static + SPA fallback"]
             EC["ErrorsController<br/>error handler"]
         end
-        subgraph WS["WebSocket-слой (express-ws)"]
-            GG["GamesGateway<br/>/api/stream"]
+        subgraph IO["Socket.IO-слой"]
+            RG["RoomsGateway<br/>/socket.io/ (websocket + polling)"]
         end
-        SVC["GamesService<br/>Map&lt;gameId, GameModel&gt;"]
-        MDL["GameModel / LocalDictionaryImpl"]
-        GC --> SVC
-        DC --> SVC
+        SVC["RoomsService<br/>RoomStore (InMemoryRoomStore)"]
+        DICTSVC["DictionariesService"]
+        MDL["Room / GameModel / LocalDictionaryImpl"]
+        DC --> DICTSVC
         SC --> SVC
-        SC -.clientsCount.-> GG
-        GG --> SVC
+        SC -.clientsCount.-> RG
+        RG --> SVC
         SVC --> MDL
+        DICTSVC --> MDL
     end
 
     subgraph FS["Файловая система"]
         YAML[("dist/data/*.yaml<br/>словари (read-only при старте)")]
-        JSON[("dist/data/games.json<br/>снимок при остановке")]
+        JSON[("dist/data/rooms.json<br/>снимок при остановке")]
     end
 
-    GS -- "HTTP /api/*" --> MW
-    MW --> GC
-    GS -- "WS /api/stream" --> GG
-    SVC -- "loadDictionaries()" --> YAML
-    SVC -- "storeGames() по SIGINT/SIGTERM" --> JSON
+    RS -- "HTTP /api/dictionaries" --> MW
+    MW --> DC
+    RS -- "socket.io /socket.io/" --> RG
+    DICTSVC -- "loadDictionaries()" --> YAML
+    SVC -- "saveAll() по SIGINT/SIGTERM" --> JSON
     FC -- "отдаёт dist/frontend" --> Browser
 ```
 
@@ -57,30 +57,32 @@ flowchart LR
 
 Ключевые следствия такой схемы:
 
-1. **Один инстанс = вся система.** Состояние игр в памяти, поэтому масштабирование
-   горизонтально невозможно без внешнего хранилища (в ветке `mongodb-support`
-   была попытка уйти в БД — не реализована в master).
+1. **Один инстанс = вся система.** Состояние комнат в памяти, поэтому масштабирование
+   горизонтально невозможно без внешнего хранилища (шов `RoomStore` под MongoDB —
+   итерация 2, [16-rooms-and-socketio.md](16-rooms-and-socketio.md)).
 2. **Фронтенд — «глупый» клиент.** Вся игровая логика, валидация и состояния на сервере.
    Клиент только отображает и отправляет намерения.
 3. **Типы общие, рантайм раздельный.** Frontend импортирует интерфейсы/enum'ы напрямую из
-   `server/src/**` по относительным путям (11 файлов). Это даёт автоматическую синхронизацию
+   `server/src/**` по относительным путям. Это даёт автоматическую синхронизацию
    контрактов, но жёстко связывает сборки двух проектов (см. [14-technical-debt.md](14-technical-debt.md)).
 
 ## 2.2. Слои сервера и разделение ответственности
 
 ```
 main.ts                 — композиция корня: логгер + Application
-  └── Application       — bootstrap: express(), express-ws, middleware, порядок инициализации модулей
+  └── Application       — bootstrap: express(), http.createServer, middleware, порядок инициализации модулей
         ├── Controllers — тонкий слой: маршруты + маппинг req→service, без логики
-        │     GamesController / DictionariesController / StatController
+        │     DictionariesController / StatController
         │     FrontendController / NotFoundController / ErrorsController
         ├── Services    — бизнес-логика и состояние
-        │     GamesService  (игры, словари, очистка, сохранение в файл)
-        │     GamesGateway  (WebSocket-розыгрыш событий, учёт подключений)
+        │     RoomsService        (комнаты, раунды, очистка, персистентность)
+        │     DictionariesService (словари)
+        │     RoomsGateway        (socket.io-розыгрыш событий, учёт подключений)
+        │     RoomStore           (хранилище комнат; InMemoryRoomStore, шов под MongoDB)
         └── Model       — предметная модель и данные
-              GameModel / Agent / GameMove / GameEvent / Dictionary / LocalDictionaryImpl
+              Room / GameModel / Agent / GameMove / GameEvent / Dictionary / LocalDictionaryImpl
 core/                   — инфраструктурные утилиты (assert, serialization, bindClass, logecom, ...)
-api/                    — контракты (интерфейсы запросов/ответов HTTP и WS, enum'ы ошибок)
+api/                    — контракты (интерфейсы запросов/ответов socket.io и REST, enum'ы ошибок)
 ```
 
 Паттерны, реально используемые в коде:
@@ -91,8 +93,10 @@ api/                    — контракты (интерфейсы запро�
 | **Контракт инициализации `OnApplicationInit`** | `core/on_application_init.ts` | Каждый модуль сам регистрирует свои маршруты/подписки в `init()`; `Application.initModules()` awaits их по порядку |
 | **Controller → Service** | все контроллеры | Контроллеры не содержат логики, только парсинг входных параметров |
 | **Middleware-конвейер логгера** | `core/logecom/` | Цепочка `LogTranslator`-ов (форматтеры → транспорт), расширяемая без правок кода логирования |
-| **Subject-шина событий** | `GamesService.gameEvents$`, `gamesChain$` | Сервис публикует доменные события, Gateway подписан и рассылает по WS |
-| **Assert-исключения** | `core/assert.ts` + `createGameError()` | Бизнес-инварианты выражены как утверждения, выбрасывающие `http-errors` (400/404) |
+| **Subject-шина событий** | `RoomsService.gameEvents$`, `playersChanged$`, `gameStarted$` | Сервис публикует доменные события, Gateway подписан и рассылает по socket.io |
+| **Порт/адаптер хранилища** | `RoomStore` ↔ `InMemoryRoomStore` | Гейтвей и сервис работают только интерфейсом; бэкенд (память/MongoDB) подменяем |
+| **Ack-конверт вместо HTTP-статусов** | `api/io/ack.ts` | Игровые запросы отвечают единым `{ok, data|error}` — ошибки в одном канале |
+| **Assert-исключения** | `core/assert.ts` + `createGameError()` | Бизнес-инварианты выражены как утверждения, выбрасывающие `http-errors` (400/404); гейтвей превращает их в ack-ошибки |
 | **Bind-class** | `core/bind_class.ts` | Привязка всех методов экземпляра к `this` (псевдо-DI без `.bind(this)` в callback'ах) |
 
 ## 2.3. Порядок инициализации (важен!)
@@ -102,14 +106,14 @@ middleware и вызывает `init()` модулей **строго в это�
 (`server/src/app/application.ts`):
 
 ```
-GamesService → GamesController → DictionariesController → GamesGateway →
-StatController → NotFoundController → FrontendController → ErrorsController
+DictionariesService → RoomsService → RoomsGateway →
+DictionariesController → StatController → NotFoundController → FrontendController → ErrorsController
 ```
 
 Почему порядок значим:
 
-- `GamesService.init()` загружает словари и игры **до** того, как контроллеры начнут принимать
-  запросы (Express слушает порт только после `initModules`).
+- `RoomsService.init()` восстанавливает комнаты из `rooms.json` **до** того, как гейтвей
+  начнёт принимать соединения (Express/io слушают порт только после `initModules`).
 - `NotFoundController` регистрирует `use('/api*')` и `use('/*\.php*')` — должен стоять **после**
   всех API-контроллеров, иначе перехватит их маршруты.
 - `FrontendController` регистрирует `use('/*')` (SPA-fallback) — поэтому должен стоять **перед**
@@ -125,51 +129,54 @@ StatController → NotFoundController → FrontendController → ErrorsControlle
 
 ### HTTP (запросы-ответы)
 
-Все мутации и чтение состояния — через REST-подобный API (`/api/games/*`, `/api/dictionaries/index`,
-`/api/stat/info`). Контроллеры тонкие: распарсить параметры → вызвать `GamesService` →
+REST — только вспомогательный слой: `/api/dictionaries/index` (resolve страницы `room/new`)
+и `/api/stat/info`. Контроллеры тонкие: распарсить параметры → вызвать сервис →
 обернуть ответ в типизированный response-интерфейс (`api/http/*`). Асинхронные обработчики
 обёрнуты в `asyncJson()` (`core/express/async_json.ts`), который пробрасывает ошибки в middleware-стек.
 
-### WebSocket (push-события)
+### Socket.IO (игровой API + push-события)
 
-`GamesGateway` поднимает endpoint `/api/stream` через `express-ws`. Протокол простой
-(см. [06-api-reference.md](06-api-reference.md)):
+`RoomsGateway` поднимает socket.io-сервер поверх того же http-сервера (`/socket.io/`,
+transports websocket+polling, heartbeat 25/20 с). Протокол — ack-запросы с клиенту и
+push-события комнате (см. [06-api-reference.md](06-api-reference.md),
+[16-rooms-and-socketio.md §16.4](16-rooms-and-socketio.md)):
 
-- Клиент → сервер: только `{kind: JoinGame, gameId}` (подписка на комнату игры).
-- Сервер → клиент: `PlayerJoined` / `PlayerLeft` (счётчик игроков), `GameEvent` (раскрытие агента,
-  шифровка, завершение игры — с актуальными `move`, `redLeft`, `blueLeft`), `JoinGame`
-  (перенаправление на новую игру в цепочке).
+- Клиент → сервер (каждый с ack): `room:create`, `room:join`, `room:new-game`,
+  `game:uncover`, `game:hint`.
+- Сервер → клиент: `room:state` (счётчик игроков), `game:started` (новый раунд,
+  role-aware доска каждому сокету), `game:event` (раскрытие агента, шифровка, завершение
+  игры — с актуальными `move`, `redLeft`, `blueLeft`).
 
-Рассылка адресная: `gamePlayers: Map<GameId, Set<WebSocket>>` + обратный указатель
-`playerGame: Map<WebSocket, GameId>`. Событие игры уходит только подписчикам конкретной игры.
+Рассылка адресная: io-комнаты `room:<id>` (нативный механизм socket.io) + обратный
+указатель `socketRooms: Map<socketId, roomId>` в гейтвее для очистки при disconnect.
 
 ### Жизненный цикл соединения (проверено живьём)
 
 ```mermaid
 sequenceDiagram
     participant B as Браузер
-    participant S as Сервер (Express/WS)
+    participant S as Сервер (Express/Socket.IO)
 
     Note over B,S: HTTP
-    B->>S: GET /api/games/create?dict=0
-    S-->>B: {gameId: "B2Tj39Cr"}
-    B->>S: GET /api/games/B2Tj39Cr/status?player=1
-    S-->>B: GameStatus (все стороны открыты)
+    B->>S: GET /api/dictionaries/index
+    S-->>B: {dictionaries: [...]}
 
-    Note over B,S: WebSocket /api/stream
-    B->>S: {kind: JoinGame, gameId: "B2Tj39Cr"}
-    S-->>B: {kind: PlayerJoined, playersCount: 1}
-    B->>S: POST /api/games/.../commit-code {"message":"alpha 2"}
-    S-->>B: {move: {...}} (HTTP-ответ)
-    S-->>B: {kind: GameEvent, event: SpymasterHint, move, redLeft, blueLeft} (WS, всем в комнате)
-    B->>S: GET /api/games/.../agents/3/uncover
-    S-->>B: {agent: {...}}
-    S-->>B: {kind: GameEvent, event: AgentUncovered, ...} (WS)
+    Note over B,S: Socket.IO /socket.io/
+    B->>S: room:create {dictIndex: 0}
+    S-->>B: ack {roomId: "aoE8LfGw"}
+    B->>S: room:join {roomId, playerType: 1}
+    S-->>B: ack {roomState, gameStatus} (доска role-aware)
+    B->>S: game:hint {roomId, message: "alpha 2"}
+    S-->>B: ack {move}
+    S-->>B: game:event {event: SpymasterHint, ...} (всем в комнате)
+    B->>S: game:uncover {roomId, index: 3}
+    S-->>B: ack {agent}
+    S-->>B: game:event {event: AgentUncovered, ...}
 
-    Note over B,S: цепочка игр
-    B->>S: GET /api/games/create?dict=1&from=B2Tj39Cr
-    S-->>B: {gameId: "kxBemjJJ"}
-    S-->>B: {kind: JoinGame, gameId: "kxBemjJJ"} (WS игрокам СТАРОЙ игры)
+    Note over B,S: новый раунд в той же комнате
+    B->>S: room:new-game {roomId}
+    S-->>B: ack {gameStatus}
+    S-->>B: game:started {gameStatus} (всем, доска role-aware)
 ```
 
 Исходник: [`diagrams/client-server-sequence.mmd`](diagrams/client-server-sequence.mmd).
@@ -178,10 +185,10 @@ sequenceDiagram
 
 | Задача | Где | Период | Назначение |
 |---|---|---|---|
-| Очистка старых игр | `GamesService.beginOldGamesRemovingCycle()` | 1 час (рекурсивный `asyncDelay`) | Удалять игры, неактивные > 1 ч (весь цепочки — по дате последней **активной** игры цепочки) |
-| Ping клиентов WS | `GamesGateway.beginClientsPingPongCycle()` | 10 сек | Держить соединения живыми за nginx (default `proxy_read_timeout` 30 c); при ошибке ping — отцепить игрока |
-| Персистентность | `SIGINT`/`SIGTERM` → `storeGames()` | по сигналу | Записать `games.json` и выйти |
-| Ретрай WS на клиенте | `GameService` (`retryWhen(errors => errors.pipe(delay(2000)))`) | 2 сек | Переподключение при обрыве |
+| Очистка старых комнат | `RoomsService.beginRoomsCleanupCycle()` | 1 час (рекурсивный `asyncDelay`) | Удалять комнаты, неактивные > 1 ч (по `lastActivityAt`) |
+| Heartbeat соединения | socket.io (встроен) | pingInterval 25 c / pingTimeout 20 c | Держать соединения живыми за nginx; самодельный ping-цикл старого гейтвея не нужен |
+| Переподключение клиента | socket.io-client (встроен) | reconnectionDelay 2 c | После reconnect клиент заново шлёт `room:join` — ack = полный resync |
+| Персистентность | `SIGINT`/`SIGTERM` → `store.saveAll()` | по сигналу | Записать `rooms.json` и выйти |
 
 Всё это — «вечные» рекурсивные промисы без `unref()`; для сервера это нормально, но
 тестам/скриптам, импортирующим эти модули, придётся самим завершать процесс.
@@ -206,9 +213,9 @@ sequenceDiagram
 
 Специализированного кэширования нет. Фактически кэшируются:
 
-- **Словари** — загружаются в память один раз при старте (`GamesService.loadDictionaries()`),
+- **Словари** — загружаются в память один раз при старте (`DictionariesService.loadDictionaries()`),
   далее отдаются из массива (включая `words_example` — 5 случайных слов на каждый запрос).
-- **Игры** — всё состояние в `Map` в памяти; «кэш» по смыслу = само хранилище.
+- **Комнаты** — всё состояние в `RoomStore` в памяти; «кэш» по смыслу = само хранилище.
 - **Метаданные сериализации** — `classInjection`/`enumInjector` и т.п. в `core/serialization.ts`
   кэшируют reflection-карту по конструкторам класса.
 - HTTP-кэширования API нет: `helmet()` не добавляет cache-control заголовков для `/api/*`,
@@ -223,8 +230,10 @@ sequenceDiagram
   [modules/logecom.md](modules/logecom.md).
 - **HTTP-журнал**: `expressLogMiddleware` + `HttpFormatter` печатают каждый запрос/ответ
   (метод, URL, статус, длительность, байты, IP, 4-символьный request-uid из
-  `ExpressRequestContext`). Проверено в живом логе: `[bvZe] GET /api/games/create?dict=1 → 200 [1ms]`.
-- **Мониторинг**: единственный endpoint — `GET /api/stat/info` (число WS-клиентов,
+  `ExpressRequestContext`). Проверено в живом логе: `[bvZe] GET /api/dictionaries/index → 200 [1ms]`.
+  Игровой трафик (socket.io) в HTTP-журнал не попадает — соединения и ошибки запросов
+  логирует `RoomsGateway` (`Client connected/disconnected`, `Request failed: <code> <message>`).
+- **Мониторинг**: единственный endpoint — `GET /api/stat/info` (число socket.io-клиентов,
   счётчик сыгранных игр, uptime, версия git-коммита). Внешней метрики (Prometheus и т.п.) нет.
 
 ## 2.8. Что сознательно НЕ реализовано (и это архитектура)

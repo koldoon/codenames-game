@@ -1,46 +1,47 @@
-%% Общая архитектура системы: браузер, процесс Node.js (HTTP + WS), файловая система
-%% Источник: server/src/app/application.ts, frontend/src/app/services/game.service.ts
+%% Общая архитектура системы: браузер, процесс Node.js (HTTP + socket.io), файловая система
+%% Архитектура «комнаты» (docs/technical/16-rooms-and-socketio.md)
+%% Источник: server/src/app/application.ts, frontend/src/app/services/room.service.ts
 flowchart LR
     subgraph Browser["Браузер (Angular 9 SPA)"]
         UI["Компоненты страниц<br/>board / join / new-game / start / rules / error"]
-        GS["GameService (singleton)<br/>BehaviorSubject game + rxjs webSocket"]
+        RS["RoomService (singleton)<br/>BehaviorSubject game + socket.io-client"]
         DS["DictionariesService"]
-        UI --> GS
+        UI --> RS
         UI --> DS
     end
 
-    subgraph Node["Процесс Node.js (один порт, Express + express-ws)"]
+    subgraph Node["Процесс Node.js (один порт, Express + socket.io на http-сервере)"]
         direction TB
         subgraph HTTP["HTTP-слой"]
             MW["middleware:<br/>helmet → compression →<br/>requestContext → requestId →<br/>expressLog"]
-            GC["GamesController<br/>/api/games/*"]
             DC["DictionariesController<br/>/api/dictionaries/*"]
             SC["StatController<br/>/api/stat/*"]
             NF["NotFoundController<br/>/api*, /*.php* → 404"]
             FC["FrontendController<br/>static + SPA fallback"]
             EC["ErrorsController<br/>error handler (последним)"]
         end
-        subgraph WS["WebSocket-слой"]
-            GG["GamesGateway<br/>/api/stream<br/>gamePlayers: Map&lt;gameId, Set&lt;ws&gt;&gt;"]
+        subgraph IO["Socket.IO-слой"]
+            RG["RoomsGateway<br/>/socket.io/ (websocket + polling)<br/>socketRooms: Map&lt;socketId, roomId&gt;"]
         end
-        SVC["GamesService<br/>Map&lt;gameId, GameModel&gt;<br/>gameEvents$ / gamesChain$"]
-        MDL["GameModel / Agent / GameMove<br/>LocalDictionaryImpl"]
-        GC --> SVC
-        DC --> SVC
+        SVC["RoomsService<br/>RoomStore (InMemoryRoomStore)<br/>gameEvents$ / playersChanged$ / gameStarted$"]
+        DICTSVC["DictionariesService<br/>data/*.yaml"]
+        MDL["Room / GameModel / Agent / GameMove<br/>LocalDictionaryImpl"]
+        DC --> DICTSVC
         SC --> SVC
-        SC -. "clientsCount" .-> GG
-        GG --> SVC
+        SC -. "clientsCount" .-> RG
+        RG --> SVC
         SVC --> MDL
+        DICTSVC --> MDL
     end
 
     subgraph FS["Файловая система (dist/)"]
         YAML[("data/*.yaml<br/>словари, read-only")]
-        JSON[("data/games.json<br/>снимок по SIGINT/SIGTERM")]
+        JSON[("data/rooms.json<br/>снимок по SIGINT/SIGTERM")]
     end
 
-    GS -- "HTTP /api/*" --> MW
-    MW --> GC
-    GS -- "WS /api/stream" --> GG
-    SVC -- "loadDictionaries() при старте" --> YAML
-    SVC -- "storeGames() при остановке" --> JSON
+    RS -- "HTTP /api/dictionaries" --> MW
+    MW --> DC
+    RS -- "socket.io /socket.io/" --> RG
+    DICTSVC -- "loadDictionaries() при старте" --> YAML
+    SVC -- "store.saveAll() при остановке" --> JSON
     FC -- "отдаёт dist/frontend" --> Browser

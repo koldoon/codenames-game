@@ -7,12 +7,14 @@
 
 | # | Что | Где | Влияние |
 |---|---|---|---|
-| A1 | 🔴 Нет БД, всё в памяти одного процесса | `GamesService.games` (Map) | Невозможён horizontal scaling; потеря игр при не-graceful падении (макс. час); единственный инстанс — точка отказа |
-| A2 | 🔴 Нет аутентификации/авторизации; роль `player` — на веру клиенту | `GamesService.getGameStatus`, `GamesController` | Любой знает `gameId` → видит всю доску (`?player=1`); шифровки за обе команды; honor system |
+| A1 | 🔴 Нет БД, всё в памяти одного процесса | `RoomStore` / `InMemoryRoomStore` (Map), `RoomsService` | Невозможен horizontal scaling (io-комнаты и комнаты — в памяти инстанса); потеря комнат при не-graceful падении (макс. час); единственный инстанс — точка отказа. Шов `RoomStore` под MongoDB — итерация 2 ([16 §16.6](16-rooms-and-socketio.md)) |
+| A2 | 🔴 Нет аутентификации/авторизации; роль `playerType` — на веру клиенту | `RoomsGateway.onJoinRoom`, `RoomsService.getGameStatus` | Любой знает `roomId` → заходит «капитаном» и видит всю доску; шифровки за обе команды; honor system. Сохраняется из старой архитектуры (доверенная роль — tech debt итерации 1, [16 §16.8](16-rooms-and-socketio.md)) |
 | A3 | 🟠 Нет команд как сущности; стороны чередуются автоматически | `GameModel.commitHint` | Нельзя играть честно двумя командами по сети; «капитан» любой стороны может водить любую |
-| A4 | 🟡 `games.json` — единственный снимок, не атомарная запись, без расписания | `GamesService.storeGames/loadGames` | Повреждение при падении в момент записи; между снимками — до часа игр |
-| A5 | 🟡 Значения `MessageKind`/`GameEventKind` зашиты в клиентах и в `games.json` (события) | `api/ws/game_messages.ts`, `model/game_log_item.ts` | Изменение enum-ов ломает совместимость без миграции |
-| A6 | 🔴 **Источник прод-сборки утерян**: версия `39cc483-42`, образ `codenames:latest` от 2020-08-21; коммита `39cc483` нет в истории и на GitHub (API 422), source maps без `sourcesContent`. Ближайший источник — ветка `origin/mongodb-support` + малые отличия (`BUILD_NUMBER`, `global_errors_logger`, перенос `api/*` → `model/*`); Mongo/rooms-код в образе инертен — игра работает in-memory, как описано в документации | `docker inspect codenames` и осмотр кода контейнера на хосте `shark` (проверка 2026-12-25, детали — [11 §11.10](11-infrastructure-and-deployment.md)) | Прод нельзя воспроизвести точно; пересборка из master теряет малые отличия; для пропатчивания прода работать по скомпилированному коду контейнера |
+| A4 | 🟡 `rooms.json` — единственный снимок, не атомарная запись, без расписания | `InMemoryRoomStore.saveAll/loadAll` | Повреждение при падении в момент записи; между снимками — до часа комнат. Presence игроков не сохраняется (reconnect = новая сессия) |
+| A5 | 🟡 Значения `GameEventKind` зашиты в клиентах и в `rooms.json` (события) | `model/game_log_item.ts` | Изменение enum-ов ломает совместимость без миграции. (Старый `MessageKind` удалён вместе с ws-протоколом) |
+| A6 | 🔴 **Источник прод-сборки утерян**: версия `39cc483-42`, образ `codenames:latest` от 2020-08-21; коммита `39cc483` нет в истории и на GitHub (API 422), source maps без `sourcesContent`. Ближайший источник — ветка `origin/mongodb-support` + малые отличия (`BUILD_NUMBER`, `global_errors_logger`, перенос `api/*` → `model/*`); Mongo/rooms-код в образе инертен — игра работает in-memory, как описано в документации | `docker inspect codenames` и осмотр кода контейнера на хосте `shark` (проверка 2026-12-25, детали — [11 §11.10](11-infrastructure-and-deployment.md)) | Прод нельзя воспроизвести точно; пересборка из master теряет малые отличия; для пропатчивания прода работать по скомпилированному коду контейнера. **С 2026-12-26 прод собран из ветки `rooms-socketio`** — источник актуален, пункт остаётся как история |
+| A7 | 🟠 `socket.io-client` зажат на `4.5.4` | `frontend/package.json` | Последняя версия с d.ts, парсящимся TypeScript 3.8 (Angular 9). С 4.6 типы используют variadic tuple types (TS ≥ 4.0). Обновление клиента блокировано апгрейдом Angular/TS; протокол v4 совместим, риск минимальный |
+| A8 | 🟡 `skipLibCheck: true` в серверном tsconfig | `server/tsconfig.json` | Добавлен при переходе на socket.io (типы engine.io рассчитаны на свежий `@types/node`, чем 12). Скрывает ошибки типизации в `.d.ts` зависимостей |
 
 ## 14.2. Сломанные / нерабочие места (проверено)
 
@@ -29,18 +31,18 @@
 
 | # | Что | Где | Детали |
 |---|---|---|---|
-| C1 | 🟠 `JSON.parse` в WS-обработчике без try/catch | `games_gateway.ts::onClientConnected` | некорректный JSON → исключение; процесс живёт только благодаря обработчику `uncaughtException`, сокет не закрывается |
+| C1 | ~~🟠 `JSON.parse` в WS-обработчике без try/catch~~ **исправлено** миграцией на socket.io | ~~`games_gateway.ts`~~ | Старый гейтвей удалён; socket.io сам парсит фреймы, некорректный клиент просто не подключится |
 | C2 | 🟠 `uncaughtException`/`unhandledRejection` только логируются, процесс продолжает работу | `application.ts` (конструктор) | возможное продолжение в неопределённом состоянии; лучше логировать + выходить, полагаясь на внешний супервизор (pm2 уже в зависимостях) |
-| C3 | 🟠 Лог очистки всегда печатает `games_removed: 0` | `games_service.ts::beginOldGamesRemovingCycle` | `const gamesRemoved = 0` — счётчик никогда не инкрементится; метрика очистки бесполезна |
+| C3 | ~~🟠 Лог очистки всегда печатает `games_removed: 0`~~ **исправлено** | ~~`games_service.ts`~~ | Новый цикл (`RoomsService.beginRoomsCleanupCycle`) печатает фактическое число удалённых комнат |
 | C4 | 🟠 `GameFlowPanelComponent.updateGameLog`: `this.log[0].push(...)` без проверки | `game-flow-panel.component.ts` | работает только потому, что первое событие игры всегда шифровка; при ином порядке — TypeError |
-| C5 | 🟡 `String(from)` при отсутствии query-параметра `from` даёт `"undefined"` | `games_controller.ts::createGame` | сервис ищет игру с id `"undefined"` и не находит — работает случайно, хрупко |
-| C6 | 🟡 `Number(dict) \|\| 0` — молча подменяет некорректный индекс на 0 | `games_controller.ts::createGame` | опечатка в `dict` → первый словарь без ошибки |
+| C5 | ~~🟡 `String(from)` при отсутствии query-параметра `from` даёт `"undefined"`~~ **исправлено** | ~~`games_controller.ts`~~ | REST `create` удалён; в `room:create` нет параметра «предыдущая игра» вовсе |
+| C6 | ~~🟡 `Number(dict) \|\| 0` — молча подменяет некорректный индекс на 0~~ **исправлено** | ~~`games_controller.ts`~~ | `room:create` берёт `dictIndex ?? 0` (только null/undefined → 0); мусорный индекс → ошибка `DictionaryNotFound` в ack |
 | C7 | 🟡 `SpymasterHintInput` объявлен в `declarations` дважды | `app.module.ts` | безвредная опечатка |
 | C8 | 🟡 `HttpLoadingStatusService.isLoading` типизирован как `BehaviorSubject(0)` (число), используется как boolean | `http-loading-status.service.ts`, шаблоны доски | враньё типов; работает из-за truthiness |
-| C9 | 🟡 `GameService.uncoverAgent` оптимистично ставит `uncovered: false`, реальное значение приходит из WS | `game.service.ts` | кратковременная рассинхронизация состояния (мигание карточки у капитана) |
-| C10 | 🟡 Replacer в `storeGames`: `(key == 'lastGame' \|\| key == 'rootGame' && value)` — разный precedence для двух ключей | `games_service.ts` | для `lastGame` нет проверки на null (на практике не null); путаница при чтении |
-| C11 | 🟡 `lastModified` обновляется только при `uncoverAgent`, шифровки его не двигают | `game_model.ts` | «тихая» игра (только шифровки) может быть удалена по таймауту |
-| C12 | 🟡 Мёртвый код: `define_nested_routes.ts`, `PingMessage`, ассеты `ubuntu-condensed`, зависимость `gsap`, `tsconfig.build.json` | см. [03-project-structure.md §3.4](03-project-structure.md) | усложняет чтение кода |
+| C9 | 🟡 `RoomService.uncoverAgent` оптимистично ставит `uncovered: false`, реальное значение приходит из `game:event` | `room.service.ts` | кратковременная рассинхронизация состояния (мигание карточки у капитана); сохранено из старого `GameService` |
+| C10 | ~~🟡 Replacer в `storeGames`: разный precedence для `lastGame`/`rootGame`~~ **исправлено** | ~~`games_service.ts`~~ | полей цепочки нет; `rooms.json` сериализуется без replacer'а (ссылочных полей не осталось) |
+| C11 | ~~🟡 `lastModified` обновляется только при `uncoverAgent`, шифровки его не двигают~~ **исправлено** на уровне комнаты | `game_model.ts`, `rooms_service.ts` | cleanup теперь смотрит на `room.lastActivityAt`, который трогается и на шифровку, и на join/leave; `GameModel.lastModified` остался, но на удаление больше не влияет |
+| C12 | 🟡 Мёртвый код: `define_nested_routes.ts`, ассеты `ubuntu-condensed`, зависимость `gsap`, `tsconfig.build.json` | см. [03-project-structure.md §3.4](03-project-structure.md) | `PingMessage` удалён вместе с ws-протоколом; остальное — как было |
 | C13 | 🟡 Тесты `game.test.ts` последовательно зависимы (общий `gameId`) и могут быть нестабильны (случайный агент) | `server/test/game.test.ts` | нельзя запустить/отладить отдельный тест |
 | C14 | 🟡 `@types/jest@25` против `jest@29` | `server/package.json` | несогласованность версий (после незакоммиченного обновления) |
 
@@ -50,7 +52,7 @@
 |---|---|---|---|
 | D1 | 🟠 Контракты тащатся относительными путями `frontend → server/src/**` (11 файлов) | импорты в сервисах/компонентах | single source of truth (плюс), но frontend нельзя собрать без server-исходников; хрупкие пути из 5–7 уровней; при выносе в packages — рефакторинг |
 | D2 | 🟡 Логика «сторона первого хода / чередование» продублирована: сервер (`GameModel`) и клиент (`GameFlowPanelComponent.nextHintSide`, `getOppositeSide`) | `game_model.ts`, `game-flow-panel.component.ts` | расхождение при изменении правил на одной стороне |
-| D3 | 🟡 Ручная маппинг-логика доски в трёх местах: `getGameStatus` (сервер), `onGameStreamMessage` (клиент), `uncoverAgent` (клиент) | `games_service.ts`, `game.service.ts` | три источника правды о виде карточки; легко рассинхронизировать |
+| D3 | 🟡 Ручная маппинг-логика доски в трёх местах: `getGameStatus` (сервер), `onGameEvent` (клиент, push `game:event`), `uncoverAgent` (клиент, ack) | `rooms_service.ts`, `room.service.ts` | три источника правды о виде карточки; легко рассинхронизировать |
 | D4 | 🟡 `bindClass` используется и на сервере, и на фронте (импорт из server/src в PageBoardComponent) | `page-board.component.ts` | инфраструктурная утилита серверного проекта стала частью клиентской сборки |
 
 ## 14.5. Устаревшее / deprecated
@@ -60,7 +62,7 @@
 | E1 | 🔴 Angular 9 | 9.1.3 (2020) | давно EOL; обновления Angular 9→19 нетронуты (dependabot-ветки заброшены) |
 | E2 | 🟠 Node 12 в Docker-образах | `node:12`, `mhart/alpine-node:slim-12` | EOL; образы устарели |
 | E3 | 🟠 tslint | ~6.1.2 | Angular официально рекомендовал переход на ESLint ещё в v9; `ng lint` использует tslint-билдер |
-| E4 | 🟠 express 4 / ws 7 / helmet 3 | — | мажорно устарели (express 5, ws 8, helmet 7+); миграция нетривиальна (helmet API менялся) |
+| E4 | 🟠 express 4 / helmet 3 | — | мажорно устарели (express 5, helmet 7+); миграция нетривиальна (helmet API менялся). ws 7 удалён при переходе на socket.io 4 (актуален) |
 | E5 | 🟡 `rxjs@6` | сервер и клиент | rxjs 7+ изменил операторы/webSocket API |
 | E6 | 🟡 `copy-node-modules@1.0.4` | — | нишевый пакет, мало поддерживаемый |
 | E7 | 🟡 Protractor | ~5.4.4 | deprecated (разработка прекращена) |
@@ -69,10 +71,10 @@
 
 | # | Что | Где | Риск |
 |---|---|---|---|
-| F1 | 🟠 Нет rate limiting; создание игры — GET без лимитов | `games_controller.ts` | исчерпание памяти (игра ~25 карточек + события); простейший DoS |
-| F2 | 🟠 `events` растёт неограниченно и целиком отдаётся в `/status` | `game_model.ts`, `games_service.ts` | на длинных играх/цепочках ответ раздувается; трафик и GC |
-| F3 | 🟡 Цикл очистки рекурсивный, без `unref()` | `games_service.ts`, `games_gateway.ts` | для сервера ок; мешает импортировать модули в тесты/скрипты (процесс не завершится сам) |
-| F4 | 🟡 Все WS-рассылки синхронны в одном потоке | `games_gateway.ts` | при большом числе игроков/игр — блокировка event loop (для текущего масштаба не критично) |
+| F1 | 🟠 Нет rate limiting; `room:create` — без лимитов | `rooms_gateway.ts` | исчерпание памяти (комната ~25 карточек + события); простейший DoS. В старой архитектуре было то же (GET `/api/games/create`) |
+| F2 | 🟠 `events` растёт неограниченно и целиком отдаётся в ack `room:join` / push `game:started` (поле `log`) | `game_model.ts`, `rooms_service.ts` | на длинных играх payload раздувается; трафик и GC |
+| F3 | 🟡 Цикл очистки рекурсивный, без `unref()` | `rooms_service.ts` | для сервера ок; мешает импортировать модули в тесты/скрипты (процесс не завершится сам) |
+| F4 | 🟡 Все socket.io-рассылки синхронны в одном потоке | `rooms_gateway.ts` | при большом числе игроков/комнат — блокировка event loop (для текущего масштаба не критично) |
 | F5 | 🟡 `shuffle-array` перемешивает массив маркеров на каждый `getRandomWords` | `local_dictionary_impl.ts` | O(n) на вызов; при словарях в сотни слов — незаметно |
 
 ## 14.7. Риски безопасности (сводно — детально в [10](10-authentication-and-security.md))
@@ -87,13 +89,17 @@
 
 1. **Порядок регистрации middleware/контроллеров** в `Application.bootstrap()` (404 →
    frontend → errors в конце). Новый API-роут после `FrontendController` работать не будет.
-2. **Всегда `getActiveGame()`, а не прямое обращение к игре** — вся работа с цепочками
-   опирается на этот метод; прямое чтение `games.get(id).board` даст состояние «старой» игры.
-3. **Сортировка YAML по имени = индекс словаря** — переименование файла меняет `dict`.
-4. **`PlayerType` сериализуется как число в URL** (`/player/0|1/board`, `?player=0|1`) —
-   enum нельзя переименовывать в строки без поломки ссылок.
+2. **Работа с комнатой — только через `RoomsService`**: `currentGame` меняется исключительно
+   в `startNextRound` (первый раунд + последующие); прямое присваивание
+   `room.currentGame = ...` из гейтвея/контроллера сломает историю и счётчик `gamesInRoom`.
+3. **Сортировка YAML по имени = индекс словаря** — переименование файла меняет `dictionaryId`
+   существующих комнат.
+4. **`PlayerType` сериализуется как число в URL** (`/room/:id/player/0|1/board`) и в
+   `room:join` — enum нельзя переименовывать в строки без поломки ссылок и протокола.
 5. **`count=0` в шифровке означает 25** (не «ноль угадываемых») — контринтуитивно,
    зашито и в сервере, и в клиентском тексте ошибки («ЦИФРА от 0 до 9»).
-6. **Роль `uncovered` у Regular не передаётся в REST-статусе** (поле отсутствует), а в WS
-   вычисляется как `playerType === Spymaster` — при добавлении третьего представления легко
-   рассинхронизировать.
+6. **Роль `uncovered` у Regular не передаётся в `GameStatus`** (поле отсутствует), а в push
+   `game:event` вычисляется как `playerType === Spymaster` — при добавлении третьего
+   представления легко рассинхронизировать.
+7. **`socket.io-client` pinned на `4.5.4`** (см. A7): `^4.x` в package.json сломает сборку —
+   типы 4.6+ не парсятся TypeScript 3.8 Angular 9.

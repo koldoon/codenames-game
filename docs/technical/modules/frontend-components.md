@@ -15,16 +15,16 @@
 
 **Ключевое поведение:**
 
-- `ngOnInit`: подписка на paramMap → `gameService.joinGame(gameId, playerType)`;
+- `ngOnInit`: подписка на paramMap → `roomService.joinRoom(roomId, playerType)`;
   подписка на `game` (filter non-null) → `this.game = value` + `markForCheck`;
   подписка на `playersCount`.
 - `ngOnDestroy`: `snackBar.dismiss()` + `destroy$.next()`.
-- `onUncoverClick(i)` → `gameService.uncoverAgent(i)` (без локальной валидации —
+- `onUncoverClick(i)` → `roomService.uncoverAgent(i)` (без локальной валидации —
   решение на сервере).
-- `onNewGameClick`: если игра завершена — сразу `toNewGame()`; иначе диалог
-  `NewGameConfirmPopupComponent`, при подтверждении (`value === 1`) — `toNewGame()`.
-  `GameService.gameId` к этому моменту содержит текущую игру → новая игра строится
-  в цепочке (`from=gameId`).
+- `onNewGameClick`: если игра завершена — сразу `startNewGameInRoom()`; иначе диалог
+  `NewGameConfirmPopupComponent`, при подтверждении (`value === 1`) — тоже
+  `startNewGameInRoom()`. Новый раунд создаётся в той же комнате (`room:new-game`),
+  доска сбрасывается у всех на месте по push `game:started` — без навигации.
 - `onCopyGameLinkClick` → CDK Clipboard + snackbar.
 - Адаптивный размер шрифта карточек: `@HostListener('window:resize')` + `ngAfterViewInit`
   → `cardFontSize = (offsetWidth - 32 - 32) / 5 * 0.1` (грубая формула под 5 колонок).

@@ -19,7 +19,7 @@
 | Переменная | Default | Где читается | Эффект |
 |---|---|---|---|
 | `NODE_ENV` | `development` | `config.ts` | формат ошибок, сообщение старта |
-| `CODENAMES_HTTP_PORT` | `8095` | `config.ts` | порт HTTP+WS (`0.0.0.0`) |
+| `CODENAMES_HTTP_PORT` | `8095` | `config.ts` | порт HTTP (Express + socket.io, `0.0.0.0`) |
 | `NO_CONSOLE_COLORS` | `0` | `config.ts` | `1` — отключить ANSI-цвета |
 
 Прочего в коде нет (проверено поиском `process.env`). Фронтенд env не читает.
@@ -38,7 +38,7 @@ npm run build      # server: rimraf dist/{server,data} → tsc → copy-node-mod
 dist/
 ├── server/          # JS + node_modules + version (git commit)
 ├── frontend/        # AOT-бандл Angular (outputPath: ../dist/frontend)
-└── data/            # YAML-словари (+ games.json в рантайме)
+└── data/            # YAML-словари (+ rooms.json в рантайме)
 ```
 
 Требования к Node для сборки:
@@ -65,7 +65,7 @@ npm start                      # env NODE_ENV=production node ./dist/server/main
 ### Dev-режим (сервер + горячая перезагрузка Angular)
 
 `frontend/proxy.conf.json` проксирует `/api/*` → `http://127.0.0.1:4000` и
-`/api/stream/*` → `ws://127.0.0.1:4000`. Значит, сервер в dev-режиме нужно поднять на порту 4000:
+`/socket.io/*` (websocket + polling) → `http://127.0.0.1:4000`. Значит, сервер в dev-режиме нужно поднять на порту 4000:
 
 ```bash
 # терминал 1 — сервер на 4000
@@ -110,8 +110,9 @@ docker run -p 8095:8095 -v $(pwd)/data-volume:/svc/codenames/data codenames-game
 
 ## 11.5. Миграции БД
 
-Не применимо (БД нет). Единственная «схема» — формат `games.json`, меняющийся вместе с кодом;
+Не применимо (БД нет). Единственная «схема» — формат `rooms.json`, меняющийся вместе с кодом;
 механизма миграции/версионирования нет (см. [07-data-model.md §7.7](07-data-model.md)).
+Устаревший `games.json` (формат цепочки игр) новая версия при старте удаляет.
 
 ## 11.6. Логирование и мониторинг
 
@@ -126,21 +127,21 @@ docker run -p 8095:8095 -v $(pwd)/data-volume:/svc/codenames/data codenames-game
 
 - `unhandledRejection` / `uncaughtException` — логируются, процесс **продолжает** работу
   (рискованно: возможно продолжение в неопределённом состоянии).
-- Падение в момент записи `games.json` может повредить файл; чтение при старте защищено
-  try/catch (сервер стартует, но без восстановленных игр).
+- Падение в момент записи `rooms.json` может повредить файл; чтение при старте защищено
+  try/catch (сервер стартует, но без восстановленных комнат).
 - Перезапуска на месте (restart-on-crash) в репозитории нет; pm2 в зависимостях, но
   не настроен. В проде, видимо, используется внешний супервизор (не виден из кода).
-- WS-клиенты переживают кратковременные обрывы сами (retry 2 c); серверный ping каждые 10 c
-  держит соединения за nginx.
+- Клиенты переживают кратковременные обрывы сами (socket.io reconnect, retry 2 c);
+  встроенный heartbeat (pingInterval 25 c / pingTimeout 20 c) держит соединения за nginx.
 
 ## 11.8. Backup и recovery
 
-- Backup: только `dist/data/games.json` при graceful-остановке (SIGINT/SIGTERM).
+- Backup: только `dist/data/rooms.json` при graceful-остановке (SIGINT/SIGTERM).
   Автоматического периодического снапшота нет.
-- Recovery: автоматический при старте (`loadGames`), если файл цел.
+- Recovery: автоматический при старте (`InMemoryRoomStore.loadAll`), если файл цел.
 - В Docker `VOLUME /svc/codenames/data` — каталог данных выносится в том (в
   `docker-compose.yaml` маппинг тома закомментирован).
-- `SIGKILL`/power loss → состояние игр теряется (не более часа).
+- `SIGKILL`/power loss → состояние комнат теряется (не более часа).
 
 ## 11.9. Зависимости от сторонних сервисов
 

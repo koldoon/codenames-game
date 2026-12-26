@@ -16,18 +16,14 @@
 | `redLeft` / `blueLeft` | number | `8` / `8` ((boardSize-1)/3) |
 | `isFinished` | boolean | `false` |
 | `lastModified` | Date | `new Date()` |
-| `rootGame` / `lastGame` | GameModel | `this` (в конструкторе) |
-| `gameInChain` | number | `1` |
+| `indexInRoom` | number | `0` (выставляется `RoomsService.startNextRound`) |
 
 Конструктор вызывает `bindClass(this)`.
 
-## Методы
-
-### `getActiveGame()` / `getMainGame()`
-
-- `getActiveGame() = this.rootGame.lastGame` — актуальное (последнее) звено цепочки.
-  Для одиночной игры (root = self) возвращает саму себя.
-- `getMainGame() = this.rootGame` — корень цепочки.
+> **Архитектура «комнаты»** (декабрь 2026): `GameModel` — раунд внутри `Room`
+> ([16-rooms-and-socketio.md](../16-rooms-and-socketio.md)). Поля цепочки
+> (`rootGame`/`lastGame`/`gameInChain`) и методы `getActiveGame()`/`getMainGame()`
+> удалены; номер раунда в комнате — `indexInRoom`.
 
 ### `init(names: string[])`
 
@@ -81,20 +77,20 @@
 - нейтрал завершает ход, но не меняет счётчики и не завершает игру;
 - убийца завершает игру победой противоположной ходящей команды.
 
-## Цепочки (управляются из `GamesService`, но живут в модели)
+## Раунды внутри комнаты (управляются из `RoomsService`)
 
-Поля `rootGame`/`lastGame`/`gameInChain` — ссылки и счётчик. Сервис при создании linked-игры
-выполняет: `newGame.rootGame = prev.getMainGame()`, `prev.rootGame.lastGame = newGame`,
-`newGame.gameInChain = prev.gameInChain + 1`. Конструктор модели самоссылается
-(`rootGame = lastGame = this`), поэтому одиночная игра корректно работает через
-`getActiveGame()` без всякой инициализации цепочки.
+Поля цепочки (`rootGame`/`lastGame`/`gameInChain`) и методы `getActiveGame()`/`getMainGame()`
+**удалены** при переходе на архитектуру «комнаты» (декабрь 2026,
+[16-rooms-and-socketio.md](../16-rooms-and-socketio.md)). Вместо них — `indexInRoom`:
+номер раунда в комнате, выставляется `RoomsService.startNextRound` (`++room.gamesInRoom`).
+Связь «предыдущий/следующий раунд» хранит комната (`currentGame` + `gamesHistory`).
 
 ## Сериализация
 
 Класс **не** использует декораторы `@ExtractType` из `core/serialization.ts` — при
-восстановлении из `games.json` работает «сырой» путь extract (типы полей целевого объекта;
-`Date` для `lastModified`; массивы `board`/`events` копируются как plain-структуры;
-ссылки `rootGame`/`lastGame` восстанавливаются отдельным проходом в сервисе по id).
+восстановлении из `rooms.json` работает «сырой» путь extract (типы полей целевого объекта;
+`Date` для `lastModified`; массивы `board`/`events` копируются как plain-структуры).
+Ссылочных полей в модели больше нет — отдельный проход восстановления ссылок не нужен.
 
 ## Связанные компоненты
 

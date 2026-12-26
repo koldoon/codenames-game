@@ -1,5 +1,10 @@
 # Модуль: `GameService` (frontend)
 
+> ⚠ **Устарел (декабрь 2026).** Сервис удалён при переходе на socket.io
+> ([16-rooms-and-socketio.md](../16-rooms-and-socketio.md)). Действенный аналог:
+> `RoomService` (`frontend/src/app/services/room.service.ts`). Документ сохранён как
+> историческая справка по rxjs-webSocket-клиенту.
+
 Файл: `frontend/src/app/services/game.service.ts`. Центральный сервис клиента: единственная
 точка контакта UI с HTTP API и WebSocket сервера; хранит актуальное состояние игры.
 

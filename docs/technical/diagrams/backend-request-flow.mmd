@@ -8,16 +8,16 @@ flowchart TD
     RID --> LOGMW["expressLogMiddleware()<br/>лог запроса/ответа (HttpFormatter)"]
 
     LOGMW --> ROUTE{"маршрут?"}
-    ROUTE -->|"/api/games/*"| GC["GamesController"]
     ROUTE -->|"/api/dictionaries/*"| DC["DictionariesController"]
     ROUTE -->|"/api/stat/*"| SC["StatController"]
     ROUTE -->|"другой /api* или *.php*"| NF["NotFoundController<br/>404 NO_LOG_ERROR"]
+    ROUTE -->|"/socket.io/*"| SIO["socket.io<br/>(RoomsGateway, websocket + polling)"]
     ROUTE -->|"статика dist/frontend"| STATIC["express.static"]
     ROUTE -->|"прочее /*"| SPA["FrontendController<br/>index.html (SPA)"]
 
-    GC -->|"asyncJson(handler)"| SVC["GamesService → GameModel"]
-    DC --> SVC
-    SC --> SVC
+    DC -->|"asyncJson(handler)"| DSVC["DictionariesService"]
+    SC --> RSVC["RoomsService → Room/GameModel"]
+    SIO --> RSVC
 
     SVC -->|"успех"| JSON["res.json(response)"]
     SVC -->|"assert.* → http-errors"| NEXT["next(err)"]

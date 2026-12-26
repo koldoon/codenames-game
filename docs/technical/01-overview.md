@@ -69,12 +69,12 @@
 | Node.js | образы `node:12` / `mhart/alpine-node:slim-12` (Docker); локально проверено на Node 24 | рантайм |
 | TypeScript | ^5.2.2 (в HEAD был ^3.9.3), target `es2017`, `strict: true` | язык |
 | Express | ^4.17.1 | HTTP-фреймворк, раздача статики и SPA-fallback |
-| express-ws / ws | ^4.0.0 / ^7.3.0 | WebSocket на `/api/stream` |
+| socket.io | ^4.8.1 | realtime-транспорт (`/socket.io/`, websocket+polling, heartbeat) |
 | helmet | ^3.22.0 | security-заголовки (дефолтные настройки) |
 | compression | ^1.7.4 | gzip-сжатие ответов |
-| http-errors | ^1.7.3 | генерация HTTP-ошибок (404/400) |
+| http-errors | ^1.7.3 | генерация HTTP-ошибок (404/400); гейтвей превращает их в ack-ошибки |
 | js-yaml | ^4.1.0 | парсинг словарей (`data/*.yaml`) |
-| rxjs | ^6.5.5 | только `Subject` для внутренней шины событий (gameEvents$, gamesChain$) |
+| rxjs | ^6.5.5 | только `Subject` для внутренней шины событий (gameEvents$, playersChanged$, gameStarted$) |
 | shuffle-array | ^1.0.1 | перемешивание слов и сторон на доске |
 | bytes, pretty-ms, dateformat, colors, on-finished | — | утилиты логгера/статистики |
 | Jest | ^29.7.0 (конфиг `preset: ts-jest`, но `ts-jest` не установлен) | тесты |
@@ -92,7 +92,8 @@ git-коммит в `dist/server/version`.
 | Angular | ~9.1.3 (core, router, forms, platform-browser) | SPA-фреймворк |
 | Angular Material + CDK | ^9.2.1 | UI-кит (карты, тулбар, snack-bar, dialog, grid-list) |
 | TypeScript | ~3.8.3 | язык (отличается от серверного!) |
-| rxjs | ~6.5.5 | `webSocket`, `BehaviorSubject`, ретраи |
+| rxjs | ~6.5.5 | `BehaviorSubject`, debounce/distinct для индикатора соединения |
+| socket.io-client | 4.5.4 (pin!) | realtime-клиент; 4.6+ не собирается на TypeScript 3.8 (типы с variadic tuple types) |
 | zone.js | ~0.10.3 | зоны Angular |
 | gsap | ^3.2.6 | **объявлен в зависимостях, но в коде не импортируется** (мёртвая зависимость) |
 | tslint / codelyzer | ~6.1.2 / ^5.2.2 | линт (deprecated-инструмент для Angular 9) |

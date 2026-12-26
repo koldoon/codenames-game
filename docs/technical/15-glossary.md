@@ -14,31 +14,35 @@
 | **Раскрытие** (`uncoverAgent`) | клик по карточке: сторона становится публичной; разрешено только в активном ходе |
 | **Убийца** (`ASSASSIN`) | карточка, раскрытие которой немедленно завершает игру победой противоположной команды |
 | **Победа команды** | раскрыты все её агенты (`redLeft`/`blueLeft` = 0) → `GameFinished {sideWinner}` |
-| **Цепочка игр** (game chain) | последовательность игр «той же компании»: `rootGame`/`lastGame`/`gameInChain`; создание новой игры от старой перенаправляет игроков |
+| **Комната** (room) | контейнер игры: стабильная ссылка `/room/:id/...`, игроки-сессии, активный раунд, счётчик и история раундов; раунды идут последовательно внутри одной комнаты (заменяет «цепочку игр», [16-rooms-and-socketio.md](16-rooms-and-socketio.md)) |
+| **Раунд** (`GameModel` внутри комнаты) | одна игра «той же компании»; номер = `indexInRoom`/`gamesInRoom`; новый раунд не меняет ссылку комнаты |
 | **Словарь** (`Dictionary`) | YAML-набор слов для генерации доски; `warn: true` помечает 18+ |
 
 ## Технические термины и имена проекта
 
 | Термин | Определение |
 |---|---|
-| **GameModel** | серверный класс-ядро: доска, ход, события, цепочки, правила (`server/src/model/game_model.ts`) |
-| **GamesService** | жизненный цикл игр: создание, статусы, uncover, commit, загрузка словарей, очистка, `games.json` |
-| **GamesGateway** | WebSocket-шлюз `/api/stream`: комнаты игроков, рассылка событий, ping |
-| **gameEvents$ / gamesChain$** | rxjs `Subject`-шины доменных событий внутри `GamesService` |
+| **GameModel** | серверный класс раунда: доска, ход, события, правила (`server/src/model/game_model.ts`) |
+| **Room** | комната = стабильная ссылка игры: игроки, текущий раунд, история, счётчик раундов (`server/src/model/room.ts`) |
+| **RoomsService** | жизненный цикл комнат: создание, join/leave, раунды, status, uncover, commit, очистка, `rooms.json` |
+| **RoomsGateway** | socket.io-шлюз `/socket.io/`: запросы с ack, push-события комнате, учёт подключений |
+| **RoomStore / InMemoryRoomStore** | шов персистентности комнат (память + `rooms.json`; итерация 2 — MongoDB) |
+| **gameEvents$ / playersChanged$ / gameStarted$** | rxjs `Subject`-шины доменных событий внутри `RoomsService` |
 | **GameEvent** | событие журнала: `AgentUncovered` / `SpymasterHint` / `GameFinished` |
-| **MessageKind** | enum WS-сообщений: `JoinGame(0)`, `PlayerJoined(1)`, `PlayerLeft(2)`, `Ping(3)`, `GameEvent(4)` |
-| **PlayerType** | enum роли: `Regular(0)`, `Spymaster(1)`; передаётся query/URL-параметром |
+| **IoEvent** | константы имён socket.io-событий, общий контракт сервера и фронта (`server/src/api/io/room_messages.ts`) |
+| **Ack-конверт** | единый формат ответа игрового запроса: `{ok: true, data} \| {ok: false, error}` (`server/src/api/io/ack.ts`) |
+| **PlayerType** | enum роли: `Regular(0)`, `Spymaster(1)`; передаётся URL-параметром и в `room:join` |
 | **OnApplicationInit** | контракт модулей сервера: метод `init()` для регистрации маршрутов/подписок при bootstrap |
 | **bindClass** | утилита: привязка всех методов экземпляра к `this` (позволяет передавать методы как callback) |
 | **Logecom** | собственная middleware-система логирования (конвейер `LogTranslator`-ов) |
 | **LogTranslator** | интерфейс звена лог-конвейера: `translate(entry, next)` |
 | **assert.found/value/range** | утилиты проверки инвариантов, выбрасывающие HTTP-ошибки (404/400) |
 | **ErrorCode / createGameError** | enum кодов игровых ошибок + фабрика согласованной пары `[код, сообщение]` |
-| **serialization.extract** | десериализация plain-объекта в типизированный экземпляр (используется для `games.json`) |
+| **serialization.extract** | десериализация plain-объекта в типизированный экземпляр (используется для восстановления `GameModel` из `rooms.json`) |
 | **NO_LOG_ERROR** | маркер ошибки, которую не логируют (404 сканеров) |
 | **ExpressRequestContext** | типизированный контекст запроса на `WeakMap` (id-счётчик + 4-символьный uid для логов) |
 | **asyncJson** | обёртка async-контроллеров Express: `res.json(await handler(req))` + проброс ошибок |
-| **dist/** | артефакт сборки: `server/` (JS + node_modules + version), `frontend/` (Angular), `data/` (YAML + games.json) |
+| **dist/** | артефакт сборки: `server/` (JS + node_modules + version), `frontend/` (Angular), `data/` (YAML + rooms.json) |
 | **copy-node-modules** | пакет сборки, копирующий зависимости в `dist/server` для самодостаточного образа |
 | **dockerfile.staged** | рабочий multi-stage Dockerfile (сборка из исходников) |
 | **honor system** | модель доверия: сервер не проверяет роль/команды игроков, правила соблюдаются на честном слове |

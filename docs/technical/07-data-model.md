@@ -1,30 +1,50 @@
 # 07. Модель данных
 
-**Базы данных в проекте нет.** Все данные живут в оперативной памяти процесса; сохранение
-между перезапусками сводится к одному файлу-снимку (`games.json`), YAML-словари — только
-для чтения. Это
-осознанное решение (README: «No any database is used, all the games are kept in runtime
-memory»). В ветке `mongodb-support` был зачаток MongoDB-слоя (`room_model.ts`,
-`storage/room.ts`, `mongodb_transport.ts`), но в `master` он не попал.
+**Базы данных в проекте нет** (итерация 1 архитектуры «комнаты»). Все данные живут в
+оперативной памяти процесса; сохранение между перезапусками сводится к одному файлу-снимку
+(`rooms.json`), YAML-словари — только для чтения. Это осознанное решение
+(README: «No any database is used, all the games are kept in runtime memory»); шов
+`RoomStore` под итерацию 2 (MongoDB) — [16-rooms-and-socketio.md §16.6](16-rooms-and-socketio.md).
+В ветке `mongodb-support` был зачаток MongoDB-слоя (`room_model.ts`, `storage/room.ts`,
+`mongodb_transport.ts`), но в `master` он не попал.
 
 ## 7.1. ER-диаграмма сущностей в памяти
 
 ```mermaid
 erDiagram
-    GAME ||--o{ AGENT : "board (25)"
-    GAME ||--|| GAME_MOVE : "move (текущий)"
-    GAME ||--o{ GAME_EVENT : "events (лог)"
-    GAME ||--o| GAME : "rootGame / lastGame (цепочка)"
-    DICTIONARY ||--o{ GAME : "источник слов"
+    ROOM ||--o{ PLAYER_SESSION : "players (runtime-only)"
+    ROOM ||--|| GAME_MODEL : "currentGame (активный раунд)"
+    ROOM ||--o{ ROOM_GAME_RECORD : "gamesHistory (завершённые)"
+    GAME_MODEL ||--o{ AGENT : "board (25)"
+    GAME_MODEL ||--|| GAME_MOVE : "move (текущий)"
+    GAME_MODEL ||--o{ GAME_EVENT : "events (лог)"
+    DICTIONARY ||--o{ GAME_MODEL : "источник слов"
 
-    GAME {
-        string id PK "generateId(8), 58-символьный алфавит"
+    ROOM {
+        string id PK "generateId(8) — стабильная ссылка всей игры"
+        int dictionaryId "индекс словаря"
+        date createdAt "когда создана"
+        date lastActivityAt "touch на join/leave/ход/событие (cleanup)"
+        int gamesInRoom "номер текущего раунда (замена gameInChain)"
+    }
+    PLAYER_SESSION {
+        string socketId PK "id сокета socket.io"
+        int playerType "0 Regular / 1 Spymaster"
+        date joinedAt "когда вошёл"
+    }
+    ROOM_GAME_RECORD {
+        string id PK "id раунда"
+        int gamesInRoom "номер раунда в комнате"
+        date finishedAt "когда завершён"
+    }
+    GAME_MODEL {
+        string id PK "generateId(8)"
         int boardSize "= 25 (константа)"
+        int indexInRoom "номер раунда в комнате (1-based)"
         date lastModified "обновляется при каждом uncoverAgent"
         int redLeft "осталось красных, старт 8 (+1 стартовой стороне)"
         int blueLeft "осталось синих, старт 8 (+1 стартовой стороне)"
         bool isFinished "завершена ли игра"
-        int gameInChain "1 для корневой игры, далее +1"
     }
     AGENT {
         int index "0..24, позиция на доске"
@@ -56,27 +76,45 @@ erDiagram
 
 Исходник: [`diagrams/data-model-er.mmd`](diagrams/data-model-er.mmd).
 
-## 7.2. `GameModel` — основная сущность
+## 7.2. `Room` — контейнер сущностей; `GameModel` — раунд
 
-Файл: `server/src/model/game_model.ts`. Как класс напрямую не сохраняется — при восстановлении
-из `games.json` создаётся через `serialization.extract(new GameModel(), plainObject)`.
+### `Room` (`server/src/model/room.ts`)
+
+Комната = стабильная ссылка всей игры (вся «цепочка» больше не нужна: раунды идут
+последовательно внутри одной комнаты).
 
 | Поле | Тип | Инициализация | Назначение |
 |---|---|---|---|
-| `id` | `readonly string` | `generateId(8)` | публичный идентификатор (в URL) |
+| `id` | `string` | `generateId(8)` | публичный идентификатор (вся ссылка `/room/:id/...`); **не** `readonly` — восстанавливается из `rooms.json` |
+| `dictionaryId` | `number` | `0` | индекс словаря комнаты |
+| `createdAt` | `number` | `Date.now()` | когда создана |
+| `lastActivityAt` | `number` | `Date.now()` | touch на join/leave/ход/событие; питание cleanup-цикла (1 час) |
+| `players` | `PlayerSession[]` | `[]` | **runtime-only**, в `rooms.json` не сохраняется |
+| `currentGame` | `GameModel \| null` | `null` | активный раунд; после `createRoom` — всегда непусто |
+| `gamesHistory` | `RoomGameRecord[]` | `[]` | записи завершённых раундов (идемпотентны по id игры) |
+| `gamesInRoom` | `number` | `0` | счётчик раундов; при старте раунда `++` → `game.indexInRoom` |
+
+### `GameModel` (`server/src/model/game_model.ts`)
+
+Раунд игры. Как класс напрямую не сохраняется — при восстановлении из `rooms.json`
+создаётся через `serialization.extract(new GameModel(), plainObject)`.
+
+| Поле | Тип | Инициализация | Назначение |
+|---|---|---|---|
+| `id` | `readonly string` | `generateId(8)` | идентификатор раунда |
 | `boardSize` | `readonly number` | `25` | размер доски (жёстко) |
 | `board` | `Agent[]` | `[]` → заполняется в `init()` | 25 карточек |
 | `move` | `GameMove` | `{hint:'', count:0, isFinished:false, isInited:false, side:RED}` | текущий ход; после `init()` сторона = «первая сторона» |
-| `events` | `GameEvent[]` | `[]` | полный лог событий (растёт без ограничения) |
+| `events` | `GameEvent[]` | `[]` | полный лог событий раунда (растёт без ограничения) |
 | `redLeft` / `blueLeft` | `number` | `8` / `8` | сколько агентов команды не раскрыто; в `init()` +1 стартовой стороне |
 | `isFinished` | `boolean` | `false` | завершена ли игра |
 | `lastModified` | `Date` | `new Date()` | обновляется **только** в `uncoverAgent` (шифровки его не двигают!) |
-| `rootGame` | `GameModel` | `this` (в конструкторе) | ссылка на корень цепочки |
-| `lastGame` | `GameModel` | `this` (в конструкторе) | у корня — ссылка на последнюю игру цепочки |
-| `gameInChain` | `number` | `1` | номер игры в цепочке |
+| `indexInRoom` | `number` | `0` | номер раунда в комнате; выставляется `RoomsService.startNextRound` |
 
-Методы-хелперы цепочки: `getActiveGame()` = `rootGame.lastGame` (куда писать/откуда читать
-актуальное состояние), `getMainGame()` = `rootGame`.
+Методы: `init(names)`, `uncoverAgent(index)`, `commitHint(hint, matchCount)`,
+приватный `createRandomizedAgentsSidesList(boardSize)`. Поля цепочки
+(`rootGame`/`lastGame`/`gameInChain`) и хелперы `getActiveGame`/`getMainGame` **удалены**
+вместе с архитектурой цепочек.
 
 **Инварианты (следуют из кода, отдельными проверками не закреплены):**
 
@@ -87,11 +125,13 @@ erDiagram
   (убийца и нейтралы на счётчики не влияют);
 - `move.count` — сколько агентов ещё можно раскрыть в текущем ходе;
 - `isInited == false` только до первой шифровки; в этом состоянии раскрытие запрещено;
-- игра завершается, когда `redLeft == 0` или `blueLeft == 0` или раскрыт `ASSASSIN`.
+- игра завершается, когда `redLeft == 0` или `blueLeft == 0` или раскрыт `ASSASSIN`;
+- в комнате всегда ровно один `currentGame` (появляется в `createRoom`, меняется
+  только через `startNextGame` при завершённом раунде).
 
-## 7.3. `Agent`, `GameMove`, `GameEvent`
+## 7.3. `Agent`, `GameMove`, `GameEvent`, `PlayerSession`
 
-Это **интерфейсы/типы**, а не классы (кроме `GameModel`):
+Это **интерфейсы/типы**, а не классы (кроме `Room`/`GameModel`):
 
 ```ts
 interface Agent { readonly index: number; readonly name: string; side: Side; uncovered: boolean }
@@ -102,11 +142,15 @@ type GameEvent = AgentUncovered | SpymasterHint | GameFinished;
 interface AgentUncovered { kind: GameEventKind.AgentUncovered; index: number; side: Side }
 interface SpymasterHint  { kind: GameEventKind.SpymasterHint; side: PlayerSide; hint: string; count: number }
 interface GameFinished   { kind: GameEventKind.GameFinished; sideWinner: PlayerSide }
+
+interface PlayerSession { socketId: string; playerType: PlayerType; joinedAt: number }
+interface RoomGameRecord { id: string; gamesInRoom: number; finishedAt: number }
 ```
 
 Enum'ы: `Side {UNKNOWN=0, RED=1, BLUE=2, ASSASSIN=3, NEUTRAL=4}` (`agent_side.ts`),
 `PlayerSide = Side.RED | Side.BLUE` (`player_side.ts`),
-`GameEventKind {AgentUncovered=0, SpymasterHint=1, GameFinished=2}` (`game_log_item.ts`).
+`GameEventKind {AgentUncovered=0, SpymasterHint=1, GameFinished=2}` (`game_log_item.ts`),
+`PlayerType {Regular=0, Spymaster=1}` (`api/player_type.ts`).
 
 Замечания:
 
@@ -114,7 +158,8 @@ Enum'ы: `Side {UNKNOWN=0, RED=1, BLUE=2, ASSASSIN=3, NEUTRAL=4}` (`agent_side.t
   События уходят всем игрокам комнаты, но это допустимо: раскрытый агент — публичная
   информация, а «победитель» объявляется в конце игры.
 - `GameEvent` хранится в `game.events` без ограничения длины и полностью отдаётся в
-  `/status` (поле `log`) — на длинных играх лог раздувает ответ (см. [14](14-technical-debt.md)).
+  ack `room:join` / push `game:started` (поле `log`) — на длинных играх лог раздувает
+  payload (см. [14](14-technical-debt.md)).
 
 ## 7.4. Словари (`Dictionary` / `LocalDictionaryImpl`)
 
@@ -136,72 +181,67 @@ words: |                         # слова через пробел/запят
 3. дедупликация через `Set` (в `3-adult.yaml` есть дубликат: 400 слов → 399 уникальных);
 4. `warning = Boolean(doc.warn)`.
 
-Загрузка (`GamesService.loadDictionaries`): `readdirSync(dataDir)` → фильтр `*.yaml` →
+Загрузка (`DictionariesService.loadDictionaries`): `readdirSync(dataDir)` → фильтр `*.yaml` →
 **сортировка по имени файла** → по одному `LocalDictionaryImpl` на файл. Индекс в массиве =
-`dict`-параметр API. Фактический порядок: `1-gaga.yaml` (0), `2-denull.yaml` (1),
-`3-adult.yaml` (2).
+`dictionaryId` комнаты / `dictIndex` запроса. Фактический порядок: `1-gaga.yaml` (0),
+`2-denull.yaml` (1), `3-adult.yaml` (2).
 
 `getRandomWords(count)` — перемешивается массив маркеров `[true×count, false×(len-count)]`,
 затем фильтрация словаря по маркерам (сохраняя исходный порядок слов). Используется для
 доски (25 слов) и для `words_example` (5 слов) — **без повторного использования слов
 между вызовами не гарантируется** (для доски это неважно: 25 из сотен).
 
-## 7.5. Файл `games.json` (единственное сохранение между перезапусками)
+## 7.5. Файл `rooms.json` (единственное сохранение между перезапусками)
 
-Путь: `dist/data/games.json` (`GamesService.lastGamesFile`).
+Путь: `dist/data/rooms.json` (`InMemoryRoomStore.file`).
 
-**Запись** — только по сигналам `SIGINT`/`SIGTERM` (`storeGames`):
+**Запись** — только по сигналам `SIGINT`/`SIGTERM` (`RoomsService.storeAndExit` →
+`store.saveAll()`): каждая комната сериализуется plain-объектом
+`{id, dictionaryId, createdAt, lastActivityAt, currentGame, gamesHistory, gamesInRoom}`
+(без `players` — presence runtime-only); `currentGame` — весь `GameModel` как plain-структура
+(ссылочных полей больше нет — рекурсивных циклов не возникает). Запись не атомарная
+(прямой `writeFileSync`; повреждение при падении в момент записи возможно — чтение при
+старте обёрнуто в try/catch, при ошибке комнаты просто не восстановятся). Затем
+`process.exit()`.
 
-```ts
-const replacer = (key, value) =>
-    key == 'lastGame' || key == 'rootGame' && value ? value.id : value;
-fs.writeFileSync(this.lastGamesFile, JSON.stringify([...this.games.values()], replacer));
-process.exit();
-```
-
-- Ссылочные поля `rootGame`/`lastGame` заменяются на id (иначе рекурсивный цикл);
-- сериализуется **весь** `GameModel` (включая `board`, `events`, `move`, `lastModified`);
-- precedence-нюанс: условие читается как `key == 'lastGame' || (key == 'rootGame' && value)` —
-  для `lastGame` проверка на falsy отсутствует (на практике `lastGame` никогда не null);
-- запись не атомарная (нет tmp+rename) — повреждение при падении в момент записи возможно;
-  чтение при старте обёрнуто в try/catch, при ошибке игры просто не восстановятся.
-
-**Чтение** — при старте (`loadGames`):
+**Чтение** — при старте (`InMemoryRoomStore.loadAll`):
 
 1. `JSON.parse` файла;
-2. для каждой записи: `extract(new GameModel(), obj)` — «сырое» извлечение (GameModel без
-   декораторов): примитивы маппятся по типам полей цели, `Date` (`lastModified`) — через
-   `dateMapper`, массивы (`board`, `events`) — как есть (plain-объекты), вложенные объекты
-   (`move`) — рекурсивно;
-3. **второй проход**: ссылки `rootGame`/`lastGame` в JSON — это id (строки), поэтому после
-   после первого прохода они остаются самоссылками; цикл по всем играм восстанавливает ссылки по id
-   (`games.get(gameObj.rootGame)` и т.п.);
-4. ошибки — warn в лог, процесс стартует без восстановленных игр.
+2. для каждой записи: поля копируются в новый `Room`; `currentGame` восстанавливается
+   через `extract(new GameModel(), obj)` — «сырое» извлечение (GameModel без декораторов):
+   примитивы маппятся по типам полей цели, `Date` (`lastModified`) — через `dateMapper`,
+   массивы (`board`, `events`) — как есть (plain-объекты), вложенные объекты (`move`) —
+   рекурсивно;
+3. ошибки — warn в лог, процесс стартует без восстановленных комнат.
+
+Устаревший `dist/data/games.json` (формат цепочки игр) при старте **удаляется**
+(`RoomsService.removeObsoleteGamesFile`, решение #6 спеки 16).
 
 Файл создаётся только при graceful-остановке. При `SIGKILL`/падении процесса состояние
-терится (в Docker-образе `dockerfile.staged` каталог `/svc/codenames/data` объявлен VOLUME —
-имеет смысл монтировать том, чтобы снимок переживал пересоздание контейнера).
+терится. В проде каталог `/svc/codenames/data` — именованный том `codenames-data`
+(снимок переживает пересоздание контейнера; см. [11-infrastructure](11-infrastructure-and-deployment.md)).
 
 ## 7.6. Что НЕ хранится нигде
 
-- Игроки/сессии/команды — нет сущностей вообще; «игрок» = WS-сокет, подписанный на комнату.
-- Результат/история игр — `totalGamesPlayed` только в памяти, `games.json` перезаписывается
-  на каждом останове (истории нет).
+- Игроки/сессии — `PlayerSession` живут только в памяти (`room.players`), в `rooms.json`
+  не попадают; reconnect = новая сессия. Игрок — анонимная socket-сессия, не человек.
+- Полные доски/логи завершённых раундов — в `gamesHistory` только счётчики
+  (`{id, gamesInRoom, finishedAt}`); `totalGamesPlayed` — тоже только в памяти.
 - Настройки пользователей, кэши, метрики — отсутствуют.
 
 ## 7.7. Индексы, ограничения, миграции
 
 Применимо лишь отчасти (нет БД):
 
-- «Индексы»: поиск игры — `Map.get(gameId)` O(1); поиск комнаты — `Map<GameId, Set<WS>>` O(1);
-  обратный поиск игры сокета — `Map<WebSocket, GameId>` O(1).
+- «Индексы»: поиск комнаты — `Map.get(roomId)` O(1); io-комнаты socket.io — свой реестр;
+  обратный поиск комнаты сокета — `Map<socketId, roomId>` в `RoomsGateway` O(1);
+  сессия игрока — линейный поиск по `room.players` (маленький массив).
 - «Уникальность»: id генерируются случайно (8 символов, 58 алфавит → ~1.3·10¹⁴ вариантов);
-  коллизии не проверяются (при совпадении `games.set` затрёт существующую игру —
+  коллизии не проверяются (при совпадении `store.save` затрёт существующую комнату —
   теоретический риск, практически ничтожный).
-- «Миграции»: отсутствуют. Формат `games.json` меняется вместе с кодом; обратной
-  совместимости нет (старый файл с новыми полями переживёт через «сырую» сериализацию,
-  но это не гарантировано и не тестируется).
-- «Правила удаления»: игры удаляются циклом очистки (1 час неактивности, вся цепочка —
-  по дате последней активной игры); при удалении из `Map` ссылки `rootGame`/`lastGame`
-  между оставшимися играми цепочки могут указывать на удалённые экземпляры (но цепочка
-  удаляется целиком, поэтому в согласованном состоянии висячих ссылок не возникает).
+- «Миграции»: отсутствуют. Формат `rooms.json` меняется вместе с кодом; обратной
+  совместимости нет. Формат `games.json` **несовместим намеренно** — старый файл удаляется
+  при старте новой версии (решение #6 спеки 16).
+- «Правила удаления»: комнаты удаляются циклом очистки (1 час без `lastActivityAt`);
+  комната — единичная сущность, «предков цепочки» держать не нужно (в старой архитектуре
+  cleanup был сложнее из-за цепочек).

@@ -1,35 +1,36 @@
 %% Компоненты сервера и зависимости между ними
+%% Архитектура «комнаты» (docs/technical/16-rooms-and-socketio.md)
 %% Источник: server/src/app/application.ts (порядок инициализации), core/on_application_init.ts
 flowchart TD
     MAIN["main.ts<br/>(Logecom.configure + new Application)"] --> APP
 
-    APP["Application<br/>express() + express_ws()<br/>initModules(...) в фиксированном порядке"]
+    APP["Application<br/>express() + http.createServer(app)<br/>initModules(...) в фиксированном порядке"]
 
-    APP -->|"конструктор (ws.app, gamesService)"| GG["GamesGateway"]
-    APP -->|"конструктор (app, gamesService)"| GC["GamesController"]
-    APP -->|"конструктор (app, gamesService)"| DC["DictionariesController"]
-    APP -->|"конструктор (app, gamesGateway, gamesService, version)"| SC["StatController"]
+    APP -->|"new DictionariesService()"| DSVC["DictionariesService"]
+    APP -->|"new InMemoryRoomStore(rooms.json)"| STORE["RoomStore<br/>(шов под MongoDB в итерации 2)"]
+    APP -->|"new RoomsService(dictionaries, store)"| SVC["RoomsService"]
+    APP -->|"конструктор (httpServer, roomsService)"| RG["RoomsGateway<br/>(socket.io Server)"]
+    APP -->|"конструктор (app, dictionariesService)"| DC["DictionariesController"]
+    APP -->|"конструктор (app, roomsGateway, roomsService, version)"| SC["StatController"]
     APP -->|"конструктор (app)"| FC["FrontendController"]
     APP -->|"конструктор (app)"| NF["NotFoundController"]
     APP -->|"конструктор (app)"| EC["ErrorsController"]
-    APP -->|"new"| SVC["GamesService"]
 
-    SVC -->|"gameEvents$ (Subject)"| GG
-    SVC -->|"gamesChain$ (Subject)"| GG
-    SVC -->|"getDictionaries / createNewGame /<br/>getGameStatus / uncoverAgent / commitCode"| GC
-    SVC -->|"getDictionaries"| DC
-    SVC -->|"totalGamesPlayed"| SC
-    GG -->|"clientsCount"| SC
+    SVC -->|"gameEvents$ / playersChanged$ / gameStarted$ (Subject)"| RG
+    SVC -->|"getRandomWords"| DSVC
+    DC -->|"getDictionaries"| DSVC
+    SC -->|"totalGamesPlayed"| SVC
+    RG -->|"clientsCount → SC"| SC
 
-    SVC -->|"loadDictionaries"| DICT["LocalDictionaryImpl<br/>(js-yaml, data/*.yaml)"]
-    SVC -->|"создаёт / хранит"| GM["GameModel<br/>(board, move, events, chain)"]
+    SVC -->|"createRoom / joinRoom / leaveRoom /<br/>startNextGame / uncoverAgent / commitCode"| ROOM["Room<br/>(players, currentGame, gamesHistory, gamesInRoom)"]
+    ROOM -->|"currentGame"| GM["GameModel<br/>(board, move, events, indexInRoom)"]
     GM -->|"использует"| AGENT["Agent {index,name,side,uncovered}"]
     GM -->|"использует"| MOVE["GameMove {hint,count,side,...}"]
     GM -->|"пишет"| EV["GameEvent[]<br/>AgentUncovered/SpymasterHint/GameFinished"]
-    SVC -->|"extract() при loadGames"| SER["core/serialization"]
+    STORE -->|"extract() при loadAll"| SER["core/serialization"]
 
     subgraph CORE["core/ (инфраструктура)"]
-        ASSERT["assert + createGameError<br/>→ http-errors 400/404"]
+        ASSERT["assert + createGameError<br/>→ http-errors 400/404 (+ code)"]
         ASYNC["asyncJson (обёртка контроллеров)"]
         CTX["ExpressRequestContext + request_id_middleware"]
         LOG["Logecom (logecom/*)"]
@@ -37,12 +38,12 @@ flowchart TD
         GENID["generate_id"]
     end
 
-    GC -.-> ASYNC
+    RG -.->|"ackFailFrom: ошибки → ack-конверт"| ASSERT
     DC -.-> ASYNC
     SC -.-> ASYNC
-    GC -.-> ASSERT
     SVC -.-> ASSERT
     SVC -.-> GENID
+    ROOM -.-> GENID
     GM -.-> GENID
     APP -.-> CTX
     APP -.-> BIND

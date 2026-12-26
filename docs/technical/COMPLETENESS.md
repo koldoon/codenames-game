@@ -24,7 +24,7 @@ HEAD `441e350` (2020-06-12) + незакоммиченные изменения 
 | Core-утилиты | `assert`, `serialization`, `serialize_error`, `bind_class`, `generate_id`, `async_delay`, `is_primitive`, `no_log_error`, `on_application_init`, `express/*` | полная (мёртвый код `define_nested_routes` отмечен) | 04 §4.8, modules/serialization.md |
 | Логгер Logecom | весь каталог `logecom/` (5 форматтеров/транспортов) | полная | modules/logecom.md |
 | Angular-ядро | `main.ts`, `app.module`, routing, navigation service | полная | 05 §5.1–5.2 |
-| Frontend-сервисы | `game.service`, `dictionaries.service/resolve`, loading status, core-хелперы | полная | 05 §5.3, modules/frontend-game-service.md |
+| Frontend-сервисы | `room.service`, `dictionaries.service/resolve`, loading status | полная | 05 §5.3, [16-rooms-and-socketio.md](16-rooms-and-socketio.md) |
 | Frontend-компоненты | все 12 компонентов (включая вложенные) | полная | 05 §5.4, modules/frontend-components.md |
 | Стили/тема | `styles.scss`, SCSS компонентов (цветовая схема карточек) | достаточная (полный разбор всей вёрстки не делался) | 05 §5.8 |
 | Конфигурация сборки | `angular.json`, `tsconfig*`, `proxy.conf`, `browserslist`, `tslint` | полная | 03, 11, 12 |
@@ -97,10 +97,11 @@ HEAD `441e350` (2020-06-12) + незакоммиченные изменения 
    токен капитана (см. [10 §10.5](10-authentication-and-security.md)).
 4. **Вынести общие контракты** из `server/src/api` в отдельный пакет (или сгенерировать
    типы), чтобы разорвать cross-импорты frontend→server (D1).
-5. **Добавить периодический снимок `games.json`** (например, раз в 5 минут) — сейчас
+5. **Добавить периодический снимок `rooms.json`** (например, раз в 5 минут) — сейчас
    снимок только по сигналу остановки (A4).
-6. **WS-robustness**: try/catch вокруг `JSON.parse`, закрытие сокета при ошибке,
-   завершение процесса при `uncaughtException` + внешний супервизор (C1, C2).
+6. **Robustness**: завершение процесса при `uncaughtException` + внешний супервизор (C2).
+   (Старый C1 — try/catch вокруг `JSON.parse` — ушёл вместе с express-ws: socket.io
+   парсит фреймы сам.)
 7. **Миграция Angular 9 → актуальная версия** (большой объём; ветки dependabot
    показывают, что попытки обновления были, но заброшены).
 8. **Rate limiting и лимиты** на создание игр/длину шифровок (F1, F2).
