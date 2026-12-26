@@ -13,7 +13,7 @@ import { RequestContext } from './request_context';
  * This class stores extra data connected with particular request as long
  * as request remains in memory.
  */
-export class ExpressRequestContext<T extends {}> implements RequestContext<T> {
+export class ExpressRequestContext<T extends object> implements RequestContext<T> {
     constructor(dataType?: Constructor<T>) {
         dataType
             ? this.createContext = () => new dataType()
@@ -35,4 +35,4 @@ export class ExpressRequestContext<T extends {}> implements RequestContext<T> {
     private readonly data = new WeakMap<IncomingMessage, T>()
 }
 
-type Constructor<T extends {} = {}> = new (...args: any[]) => T;
+type Constructor<T extends object = object> = new (...args: any[]) => T;

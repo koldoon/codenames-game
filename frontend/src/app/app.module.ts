@@ -38,7 +38,7 @@ import { DictionariesService } from './services/dictionaries.service';
 import { RoomService } from './services/room.service';
 import { HttpLoadingStatusInterceptor } from './services/http-loading-status.interceptor';
 import { HttpLoadingStatusService } from './services/http-loading-status.service';
-import { SpymasterHintInput } from './components/page-board/game-flow-panel/spymaster-form-field/spymaster-hint-input.component';
+import { SpymasterHintInputComponent } from './components/page-board/game-flow-panel/spymaster-form-field/spymaster-hint-input.component';
 
 @NgModule({
     declarations: [
@@ -53,8 +53,7 @@ import { SpymasterHintInput } from './components/page-board/game-flow-panel/spym
         LogItemComponent,
         PageNewGameComponent,
         PageRulesComponent,
-        SpymasterHintInput,
-        SpymasterHintInput
+        SpymasterHintInputComponent
     ],
     imports: [
         BrowserModule,

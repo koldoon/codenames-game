@@ -58,7 +58,7 @@ class FakeSocket {
         const matches = this.emits.filter(e => e.event === event && e.ack);
         if (!matches.length)
             throw new Error(`FakeSocket: нет emit'а '${event}' для ответа`);
-        matches[matches.length - 1].ack!(response);
+        matches[matches.length - 1].ack(response);
     }
 
     emitsOf(event: string) {
@@ -261,7 +261,7 @@ describe('RoomService', () => {
             fake.push(IoEvent.GameStarted, <GameStartedPush>{ gameStatus: nextRound });
 
             expect(service.game.value).toBe(nextRound);
-            expect(service.game.value!.gameInRoom).toBe(2);
+            expect(service.game.value.gameInRoom).toBe(2);
         });
 
         it('game:event AgentUncovered (рядовой): сторона видна, uncovered=false', () => {
@@ -274,7 +274,7 @@ describe('RoomService', () => {
 
             fake.push(IoEvent.GameEvent, push);
 
-            const game = service.game.value!;
+            const game = service.game.value;
             expect(game.board[5].side).toBe(Side.RED);
             expect(game.board[5].uncovered).toBe(false);   // флаг раскрытия — только у капитана
             expect(game.log).toContain(push.event);
@@ -294,8 +294,8 @@ describe('RoomService', () => {
                 redLeft: 9
             });
 
-            expect(service.game.value!.board[2].side).toBe(Side.BLUE);
-            expect(service.game.value!.board[2].uncovered).toBe(true);
+            expect(service.game.value.board[2].side).toBe(Side.BLUE);
+            expect(service.game.value.board[2].uncovered).toBe(true);
         });
 
         it('game:event GameFinished: isFinished + snackbar', () => {
@@ -306,7 +306,7 @@ describe('RoomService', () => {
                 redLeft: 9
             });
 
-            expect(service.game.value!.isFinished).toBe(true);
+            expect(service.game.value.isFinished).toBe(true);
             expect(snackBar.open).toHaveBeenCalledWith(
                 'Игра завершена. \nНажмите \'Создать игру\' чтобы продолжить в той же компании!',
                 'Супер!');
@@ -402,7 +402,7 @@ describe('RoomService', () => {
             fake.answer(IoEvent.GameUncover,
                 ackOk({ agent: { index: 7, name: 'word7', side: Side.BLUE, uncovered: true } }));
 
-            const card = service.game.value!.board[7];
+            const card = service.game.value.board[7];
             expect(card.side).toBe(Side.BLUE);
             expect(card.uncovered).toBe(false);   // клиентский контракт: флаг не поднимаем
         });

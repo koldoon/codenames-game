@@ -35,7 +35,7 @@ export namespace assert {
     // Internal Impl
     // ---------------
 
-    type Constructor<T extends {} = {}> = new (...args: any[]) => T;
+    type Constructor<T extends object = object> = new (...args: any[]) => T;
 
     function constructValueError(
         clazz: Constructor<HttpError>,

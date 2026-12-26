@@ -28,7 +28,7 @@ export class ConsoleTransport implements LogTranslator {
         initialPadValue: 12
     };
     private readonly categoryLastTime = new Map<string, number>();
-    private readonly levelColor = new Map<LogLevel, Function>([
+    private readonly levelColor = new Map<LogLevel, StringMapper>([
         [LogLevel.Warn, colors.yellow],
         [LogLevel.Info, colors.green],
         [LogLevel.Fatal, colors.red.underline],
@@ -59,7 +59,7 @@ export class ConsoleTransport implements LogTranslator {
         const pid = '[' + process.pid + ']';
         const now = new Date();
         const dateTime = dateFormat(now, 'yyyy/mm/dd HH:MM:ss') + this.gp(dateFormat(now, '.l'));
-        const logLevel = this.gp('[') + logLevelPainter(this.levelLabel.get(entry.level)) + this.gp(']');
+        const logLevel = this.gp('[') + logLevelPainter(this.levelLabel.get(entry.level) || '') + this.gp(']');
 
         let category = entry.category;
         if (this.config.categoryDiffTime) {

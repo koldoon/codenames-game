@@ -96,7 +96,7 @@ export namespace serialization {
     enum AbstractEnum {} // Trick to get "typeof enum"
 
     type PropertyName = string;
-    type Constructor<T extends {} = {}> = new (...args: any[]) => T;
+    type Constructor<T extends object = object> = new (...args: any[]) => T;
     type PropertyInjector = (source: object, target: object, propertyName: string) => void;
     type InjectionMap = Map<PropertyName, PropertyInjector>;
     type EnumType = typeof AbstractEnum;
@@ -135,7 +135,7 @@ export namespace serialization {
         ['boolean', booleanMapper],
     ]);
 
-    function untypedArrayMapper(source: any[], target: any[]): any {
+    function untypedArrayMapper(source: any[], _target: any[]): any {
         if (Array.isArray(source)) return source;
 
         // todo [suggestion] Implement simple array element type assumption?
@@ -155,11 +155,11 @@ export namespace serialization {
         const cached = classInjection.get(type);
         if (cached) return cached;
 
-        let injectionMap = new Map<PropertyName, PropertyInjector>();
+        const injectionMap = new Map<PropertyName, PropertyInjector>();
         for (let t = type; t != undefined; t = Object.getPrototypeOf(t)) {
-            let meta = prototypeInjection.get(t);
+            const meta = prototypeInjection.get(t);
             if (meta) {
-                for (let [key, value] of meta) injectionMap.set(key, value);
+                for (const [key, value] of meta) injectionMap.set(key, value);
             }
         }
 

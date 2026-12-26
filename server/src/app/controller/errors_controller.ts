@@ -20,7 +20,7 @@ export class ErrorsController implements OnApplicationInit {
     }
 
 
-    onHttpError(err: Error, req: Request, res: Response, next: NextFunction) {
+    onHttpError(err: Error, req: Request, res: Response, _next: NextFunction) {
         if (err.message !== NO_LOG_ERROR)
             this.logger.error(err);
 

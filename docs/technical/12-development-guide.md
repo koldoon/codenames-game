@@ -36,7 +36,8 @@ cd frontend && npm start                         # ng serve + proxy → :4000 (�
 | frontend | `start` | `ng serve --proxy-config ./proxy.conf.json` |
 | frontend | `build` | `ng build --prod` |
 | frontend | `test` / `test:ci` | karma 5 + jasmine (модульные тесты; см. [13](13-testing.md)) |
-| frontend | `e2e` / `lint` | **нерабочие заготовки** (нет конфигов — см. [13](13-testing.md)) |
+| frontend | `lint` | `ng lint` (tslint + codelyzer; серверные файлы исключены — у сервера свой eslint) |
+| frontend | `e2e` | **нерабочая заготовка** (protractor без конфигов — осознанно не восстанавливается) |
 
 ## 12.3. Соглашения кода
 

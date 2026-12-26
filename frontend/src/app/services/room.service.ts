@@ -137,7 +137,7 @@ export class RoomService {
         this.socket.emit(IoEvent.RoomJoin, <RoomJoinRequest> { roomId, playerType },
             (response: Ack<RoomJoinResponse>) => {
                 if (response.ok === false) {
-                    if (response.error.code == ErrorCode.RoomNotFound)
+                    if (response.error.code === ErrorCode.RoomNotFound)
                         this.navigation.toError(404);
                     else
                         this.snackBar.open('Не получается подключиться к игре', 'Ой!', { duration: 5000 });
@@ -160,9 +160,9 @@ export class RoomService {
         this.socket.emit(IoEvent.RoomNewGame, <RoomNewGameRequest> { roomId: this.roomId },
             (response: Ack<RoomNewGameResponse>) => {
                 if (response.ok === false) {
-                    if (response.error.code == ErrorCode.GameNotFinished)
+                    if (response.error.code === ErrorCode.GameNotFinished)
                         this.snackBar.open('Игра ещё не закончена, коллега!', 'Понятно', { duration: 5000 });
-                    else if (response.error.code == ErrorCode.RoomNotFound)
+                    else if (response.error.code === ErrorCode.RoomNotFound)
                         this.navigation.toError(404);
                     else
                         this.onUnknownError();
@@ -179,7 +179,7 @@ export class RoomService {
         this.socket.emit(IoEvent.GameUncover, <GameUncoverRequest> { roomId: this.roomId, index },
             (response: Ack<GameUncoverResponse>) => {
                 if (response.ok === false) {
-                    if (response.error.code == ErrorCode.UncoverNotAllowed)
+                    if (response.error.code === ErrorCode.UncoverNotAllowed)
                         this.snackBar.open('Не время раскрывать, ждем шифровку из Центра!', 'Так и быть', { duration: 5000 });
                     else
                         this.onUnknownError();
@@ -204,7 +204,7 @@ export class RoomService {
             this.socket.emit(IoEvent.GameHint, <GameHintRequest> { roomId: this.roomId, message: hint },
                 (response: Ack<GameHintResponse>) => {
                     if (response.ok === false) {
-                        if (response.error.code == ErrorCode.RoomNotFound) {
+                        if (response.error.code === ErrorCode.RoomNotFound) {
                             this.navigation.toError(404);
                             reject(response.error);
                             return;

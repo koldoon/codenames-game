@@ -25,6 +25,7 @@ jobs:
           cache-dependency-path: server/package-lock.json
 
       - run: npm ci
+      - run: npx eslint "{src,test}/**/*.ts"
       - run: npm test
 
   frontend:
@@ -45,4 +46,5 @@ jobs:
       # frontend/package-lock.json в репозитории намеренно не отслеживается —
       # ставим через npm install (см. docs/technical/13-testing.md)
       - run: npm install --no-audit --no-fund
+      - run: NODE_OPTIONS=--openssl-legacy-provider npx ng lint
       - run: NODE_OPTIONS=--openssl-legacy-provider npm run test:ci

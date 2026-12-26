@@ -24,7 +24,7 @@ export class FrontendController implements OnApplicationInit {
             .use('/*', this.frontendMiddleware);
     }
 
-    frontendMiddleware(req: Request, res: Response, next: NextFunction) {
+    frontendMiddleware(req: Request, res: Response, _next: NextFunction) {
         res.sendFile('index.html', { root: this.frontendRoot });
     }
 }

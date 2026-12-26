@@ -10,7 +10,7 @@ import { PlayerSide } from '../../../../../../../server/src/model/player_side';
     encapsulation: ViewEncapsulation.None,
     changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class SpymasterHintInput {
+export class SpymasterHintInputComponent {
     RED = Side.RED;
     BLUE = Side.BLUE;
 

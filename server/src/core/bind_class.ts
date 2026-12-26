@@ -11,6 +11,6 @@ export function bindClass(instance_: object) {
     const keys = Object.getOwnPropertyNames(instance.constructor.prototype);
     for (const key of keys) {
         if (key !== 'constructor' && typeof instance[key] === 'function')
-            instance[key] = (instance[key] as Function).bind(instance);
+            instance[key] = (instance[key] as (...args: any[]) => any).bind(instance);
     }
 }

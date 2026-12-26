@@ -8,18 +8,6 @@ import { Side } from '../../../../../../server/src/model/agent_side';
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AgentCardComponent {
-    @Input() name = '';
-    @Input() side = Side.UNKNOWN;
-    @Input() uncovered = false;
-    @Input() uncoveringInProgress: number | boolean = false;
-    @Input() fontSize = 0;
-
-    BLUE = Side.BLUE;
-    RED = Side.RED;
-    NEUTRAL = Side.NEUTRAL;
-    BLACK = Side.ASSASSIN;
-    UNKNOWN = Side.UNKNOWN;
-
     /**
      * Пиксельные персонажи для раскрытых карточек (ассеты: src/assets/characters/,
      * спецификация — frontend/ASSETS-SPEC.md).
@@ -32,6 +20,18 @@ export class AgentCardComponent {
         [Side.ASSASSIN]: 'assets/characters/agent-assassin.png',
         [Side.NEUTRAL]: 'assets/characters/agent-neutral.png',
     };
+
+    @Input() name = '';
+    @Input() side = Side.UNKNOWN;
+    @Input() uncovered = false;
+    @Input() uncoveringInProgress: number | boolean = false;
+    @Input() fontSize = 0;
+
+    BLUE = Side.BLUE;
+    RED = Side.RED;
+    NEUTRAL = Side.NEUTRAL;
+    BLACK = Side.ASSASSIN;
+    UNKNOWN = Side.UNKNOWN;
 
     get characterSrc(): string | null {
         return AgentCardComponent.CHARACTERS[this.side] ?? null;

@@ -5,7 +5,7 @@
 | Слой | Фреймворк | Состояние |
 |---|---|---|
 | Сервер | Jest 29 + ts-jest 29 | ✅ работает: 6 suite / 46 тестов, `npm test` из `server/` (~1 с) |
-| Клиент | Karma 5 + Jasmine 3.5 (headless Chrome) | ✅ работает: 28 тестов `RoomService`, `npm test` / `npm run test:ci` из `frontend/` |
+| Клиент | Karma 5 + Jasmine 3.5 (headless Chrome) | ✅ работает: 49 тестов (`RoomService` + компоненты `PageBoard`/`PageJoin`/`PageStart`), `npm test` / `npm run test:ci` из `frontend/` |
 | E2E | — | ручная браузерная проверка ([16 §16.9](16-rooms-and-socketio.md)) + golden-протокольные тесты |
 | CI | GitHub Actions | ✅ `.github/workflows/tests.yml`: серверные и клиентские тесты на push в master и на каждый PR |
 
@@ -102,16 +102,27 @@ http + socket.io сервер на эфемерном порту (паралле
 
 ### Структура и запуск
 
-- `frontend/karma.conf.js` + `frontend/tsconfig.spec.json` + architect-цель `test`
-  в `angular.json` (builder `@angular-devkit/build-angular:karma`) — восстановлены
-  в ветке `tests` (долг B4 закрыт частично: `test` работает, `e2e`/protractor и
-  `lint` — нет).
+- `frontend/karma.conf.js` + `frontend/tsconfig.spec.json` + architect-цели `test` и
+  `lint` в `angular.json` (builder `@angular-devkit/build-angular:karma`) — восстановлены
+  в ветках `tests` + `lint-and-specs` (долг B4 закрыт, кроме e2e/protractor).
 - `frontend/src/test.ts` — стандартный karma-bootstrap (`require.context('./', true,
   /\.spec\.ts$/)`): все `*.spec.ts` подхватываются автоматически.
-- Единственный spec — `src/app/services/room.service.spec.ts` (28 тестов):
-  контракт `RoomService` с сервером — запросы (событие/payload/ack-конверт),
-  push'и (`room:state`, `game:started`, `game:event`), resync после reconnect,
-  реакции на ошибки (404-навигация, snackbar'и, reject промисов).
+- Спеки (49 тестов суммарно):
+  - `src/app/services/room.service.spec.ts` (28) — контракт `RoomService` с сервером:
+    запросы (событие/payload/ack-конверт), push'и (`room:state`, `game:started`,
+    `game:event`), resync после reconnect, debounce-индикатор соединения, реакции
+    на ошибки (404-навигация, snackbar'и, reject промисов);
+  - `src/app/components/page-board/page-board.component.spec.ts` (14) — ключевой
+    игровой экран: join из маршрута, бейдж непрочитанного журнала, сценарий
+    «новый раунд» (завершённая игра → сразу; активная → диалог подтверждения),
+    адаптивный размер карточек, отписка при ngOnDestroy;
+  - `src/app/components/page-join/page-join.component.spec.ts` (5) и
+    `src/app/components/page-start/page-start.component.spec.ts` (2) — навигация
+    и копирование ссылки.
+
+  Компоненты инстанцируются напрямую с моками зависимостей (Testbed не нужен —
+  их логика не зависит от template-рендеринга); шаблоны не рендерятся — это уровень
+  ручной/E2E проверки ([16 §16.9](16-rooms-and-socketio.md)).
 
 ```bash
 cd frontend
@@ -170,9 +181,11 @@ NODE_OPTIONS=--openssl-legacy-provider npm run test:ci # headless, --watch=false
    сервисов + конверт `{ok:false}` в golden.
 6. **Цикл очистки комнат** — ⚠ частично: `listStale`/`delete` покрыты, сам
    интервальный цикл не запускается в тестах (см. F3).
-7. **Frontend** (`RoomService`) — ✅ spec на фейковом сокете (28 тестов): запросы
-   и ack-конверт, push'и, resync после reconnect, debounce-индикатор соединения,
-   реакции на ошибки (404/snackbar/reject). Компоненты — без spec'ов (см. §13.3).
+7. **Frontend** — ✅ `RoomService` (28 тестов на фейковом сокете: запросы и
+   ack-конверт, push'и, resync, debounce-индикатор, реакции на ошибки) +
+   компоненты `PageBoard` (14), `PageJoin` (5), `PageStart` (2). Остальные
+   страницы (`page-new-game`, `page-rules`, `page-error`) — статический контент,
+   без логики; template-рендеринг — уровень ручной проверки (§16.9).
 8. **`DictionariesService`** — ✅ косвенно: фикс-словари загружаются в каждом тесте,
    выбор словаря по `dictionaryId` проверен.
 
