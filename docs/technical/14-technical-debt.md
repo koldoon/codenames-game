@@ -20,11 +20,11 @@
 
 | # | Что | Доказательство | Обход |
 |---|---|---|---|
-| B1 | 🔴 Тесты сервера не запускаются: `jest.config.js` требует `preset: 'ts-jest'`, но `ts-jest` удалён из devDependencies (незакоммиченное изменение) | `server/jest.config.js`; `git diff server/package.json` | `npm i -D ts-jest@^29` |
+| B1 | ~~🔴 Тесты сервера не запускаются: `jest.config.js` требует `preset: 'ts-jest'`, но `ts-jest` удалён из devDependencies~~ **исправлено** (ветка `tests`): `ts-jest@^29` + `@types/jest@^29` установлены, `npm test` работает | `server/package.json`, `server/test/` | — |
 | B2 | 🔴 `docker-compose.yaml` нерабочий: context `.` + `dockerfile` с `ADD .` и `ENTRYPOINT node ./server/main.js` — пути не существуют в исходниках | `docker-compose.yaml`, `dockerfile` | использовать `dockerfile.staged` |
 | B3 | 🟠 `npm run docker` / `build-docker` падают: `docker build ... dist` ищет `dist/Dockerfile`, которого нет | корневой `package.json`, содержимое `dist/` | `docker build -f dockerfile -t codenames-game dist` после `npm run build` |
 | B4 | 🟠 Frontend-цели `test`/`e2e`/частично `lint` нерабочи: нет `karma.conf.js`, `tsconfig.spec.json`, `protractor.conf.js`, нет architect-цели `test` в `angular.json` | `frontend/angular.json`, `frontend/package.json` | не используются; при необходимости — восстановить конфиги |
-| B5 | 🟡 `TEST_URL` в тестах по умолчанию `localhost:3000`, а сервер по умолчанию на 8095 | `server/test/game.test.ts`, `config.ts` | запускать сервер на 3000 или задавать `TEST_URL` |
+| B5 | ~~🟡 `TEST_URL` в тестах по умолчанию `localhost:3000`, а сервер по умолчанию на 8095~~ **исправлено** (ветка `tests`): `game.test.ts` удалён; новые тесты поднимают сервер сами на эфемерном порту 127.0.0.1 | `server/test/helpers/test-app.ts` | — |
 | B6 | 🟡 Angular 9 (webpack 4) не собирается на Node ≥17 без `--openssl-legacy-provider` | версии в `frontend/package.json`; проверка на Node 24 | Node 12–13 (как в Docker) или NODE_OPTIONS |
 
 ## 14.3. Дефекты кода (конкретные)
@@ -43,8 +43,8 @@
 | C10 | ~~🟡 Replacer в `storeGames`: разный precedence для `lastGame`/`rootGame`~~ **исправлено** | ~~`games_service.ts`~~ | полей цепочки нет; `rooms.json` сериализуется без replacer'а (ссылочных полей не осталось) |
 | C11 | ~~🟡 `lastModified` обновляется только при `uncoverAgent`, шифровки его не двигают~~ **исправлено** на уровне комнаты | `game_model.ts`, `rooms_service.ts` | cleanup теперь смотрит на `room.lastActivityAt`, который трогается и на шифровку, и на join/leave; `GameModel.lastModified` остался, но на удаление больше не влияет |
 | C12 | 🟡 Мёртвый код: `define_nested_routes.ts`, ассеты `ubuntu-condensed`, зависимость `gsap`, `tsconfig.build.json` | см. [03-project-structure.md §3.4](03-project-structure.md) | `PingMessage` удалён вместе с ws-протоколом; остальное — как было |
-| C13 | 🟡 Тесты `game.test.ts` последовательно зависимы (общий `gameId`) и могут быть нестабильны (случайный агент) | `server/test/game.test.ts` | нельзя запустить/отладить отдельный тест |
-| C14 | 🟡 `@types/jest@25` против `jest@29` | `server/package.json` | несогласованность версий (после незакоммиченного обновления) |
+| C13 | ~~🟡 Тесты `game.test.ts` последовательно зависимы (общий `gameId`) и могут быть нестабильны (случайный агент)~~ **исправлено** (ветка `tests`): файл удалён; новые тесты изолированы, случайность детерминирована сидом (`test/helpers/random.ts`) | `server/test/` | — |
+| C14 | ~~🟡 `@types/jest@25` против `jest@29`~~ **исправлено** (ветка `tests`): `@types/jest@^29` | `server/package.json` | — |
 
 ## 14.4. Дублирование и связанные зависимости
 
@@ -73,7 +73,7 @@
 |---|---|---|---|
 | F1 | 🟠 Нет rate limiting; `room:create` — без лимитов | `rooms_gateway.ts` | исчерпание памяти (комната ~25 карточек + события); простейший DoS. В старой архитектуре было то же (GET `/api/games/create`) |
 | F2 | 🟠 `events` растёт неограниченно и целиком отдаётся в ack `room:join` / push `game:started` (поле `log`) | `game_model.ts`, `rooms_service.ts` | на длинных играх payload раздувается; трафик и GC |
-| F3 | 🟡 Цикл очистки рекурсивный, без `unref()` | `rooms_service.ts` | для сервера ок; мешает импортировать модули в тесты/скрипты (процесс не завершится сам) |
+| F3 | 🟡 Цикл очистки рекурсивный, без `unref()` | `rooms_service.ts` | для сервера ок; тесты импортируют `RoomsService`, но **не вызывают `init()`** (без цикла) — обход есть, сам долг остаётся |
 | F4 | 🟡 Все socket.io-рассылки синхронны в одном потоке | `rooms_gateway.ts` | при большом числе игроков/комнат — блокировка event loop (для текущего масштаба не критично) |
 | F5 | 🟡 `shuffle-array` перемешивает массив маркеров на каждый `getRandomWords` | `local_dictionary_impl.ts` | O(n) на вызов; при словарях в сотни слов — незаметно |
 

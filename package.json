@@ -8,6 +8,7 @@
   "scripts": {
     "install": "cd ./server && npm install && cd ../frontend && npm install && cd ..",
     "build": "cd ./server && npm run build && cd ../frontend && npm run build && cd ..",
+    "test": "cd ./server && npm test",
     "docker": "docker build -t codenames-game dist",
     "build-docker": "npm run build && npm run docker",
     "start": "env NODE_ENV=production node ./dist/server/main.js"

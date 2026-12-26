@@ -7,7 +7,8 @@
   проверено на Node 24).
 - npm (lock-файлы есть для server/; корневой и frontend lock'ов фактически нет —
   `frontend/package-lock.json` удалён в рабочем дереве, корневой пустой).
-- Для тестов сервера — доустановка `ts-jest` (см. [13-testing.md](13-testing.md)).
+- Тесты сервера: `ts-jest@^29` + `jest@^29` установлены, запуск — `npm test` из `server/`
+  (самодостаточно: сервер поднимается на эфемерном порту, см. [13-testing.md](13-testing.md)).
 
 ## 12.2. Рабочий цикл
 
@@ -26,16 +27,15 @@ cd frontend && npm start                         # ng serve + proxy → :4000 (�
 
 | Проект | Скрипт | Действие |
 |---|---|---|
-| root | `install` / `build` / `start` / `docker` / `build-docker` | оркестрация (см. [11](11-infrastructure-and-deployment.md)) |
+| root | `install` / `build` / `test` / `start` / `docker` / `build-docker` | оркестрация (`test` делегирует серверному jest; см. [11](11-infrastructure-and-deployment.md)) |
 | server | `build` | `tsc` + `copy-node-modules` в `dist/server` |
 | server | `start` / `start-dev` | запуск `dist/server/main.js` (prod / development) |
 | server | `lint` | `eslint "{src,appns,libs,test}/**/*.ts" --fix` |
+| server | `test` / `test:watch` / `test:record` | jest (юнит + golden-протокол); `test:record` перезаписывает эталон протокола |
 | server | `format` | `prettier --write "src/**/*.ts"` |
 | frontend | `start` | `ng serve --proxy-config ./proxy.conf.json` |
 | frontend | `build` | `ng build --prod` |
 | frontend | `test` / `e2e` / `lint` | **нерабочие заготовки** (нет конфигов — см. [13](13-testing.md)) |
-
-Тестового скрипта у сервера нет — запуск через `npx jest` (после установки `ts-jest`).
 
 ## 12.3. Соглашения кода
 
@@ -163,9 +163,11 @@ Angular-стиль: файлы компонентов `*.component.ts`, серв
   счётчик `gamesInRoom`.
 - **Идентификатор словаря — индекс по алфавиту имён файлов**: переименование YAML-файла
   молча меняет `dictionaryId` существующих комнат (сломает закладки/клиентов, зашивших индекс).
-- **Тесты требуют живой сервер** на `TEST_URL` (по умолчанию `localhost:3000` — не дефолтный
-  8095!); тесты `game.test.ts` зависят друг от друга (общий `gameId` через module-level
-  переменную) и не изолированы.
+- **Тесты сервера самодостаточны**: `npm test` из `server/` поднимает настоящий
+  http+socket.io сервер на эфемерном порту (helper `test-app.ts`), случайность
+  детерминирована сидом (`helpers/random.ts`). Golden-эталон протокола
+  (`test/fixtures/protocol/full-game.json`) перезаписывается только осознанно:
+  `npm run test:record`.
 - **`rooms.json` пишется только при SIGINT/SIGTERM** — при отладке не забудьте
   останавливать сервер сигналом, а не `kill -9`, если хотите сохранить состояние.
 - **`socket.io-client` pinned на 4.5.4** — не поднимать версию без апгрейда TypeScript

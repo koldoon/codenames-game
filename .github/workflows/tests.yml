@@ -1,0 +1,28 @@
+name: tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  server:
+    name: server (jest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # Тестовый тулинг (jest 29 / ts-jest 29) требует Node >= 14.15;
+          # прод-рантайм остаётся Node 12 (см. dockerfile) — совместимость
+          # с ним проверяется smoke-тестами при изменениях рантайма.
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - run: npm ci
+      - run: npm test

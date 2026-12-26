@@ -11,11 +11,11 @@
     "postbuild": "cd .. && cp -R ./data ./dist/ && git rev-parse --short HEAD > ./dist/server/version",
     "start": "node ../dist/server/main.js",
     "start-dev": "env NODE_ENV=development node ../dist/server/main.js",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:record": "RECORD_PROTOCOL=1 jest test/protocol-record.test.ts",
     "format": "prettier --write \"src/**/*.ts\"",
     "lint": "eslint \"{src,appns,libs,test}/**/*.ts\" --fix"
-  },
-  "jest": {
-    "verbose": true
   },
   "dependencies": {
     "bytes": "^3.1.0",
@@ -41,7 +41,7 @@
     "@types/express": "^4.17.6",
     "@types/helmet": "0.0.47",
     "@types/http-errors": "^1.6.3",
-    "@types/jest": "^25.2.3",
+    "@types/jest": "^29.5.14",
     "@types/js-yaml": "^3.12.4",
     "@types/node": "^12.12.6",
     "@types/on-finished": "^2.3.1",
@@ -57,6 +57,8 @@
     "jest": "^29.7.0",
     "pm2": "^5.3.0",
     "prettier": "^2.0.5",
+    "socket.io-client": "^4.8.4",
+    "ts-jest": "^29.4.15",
     "tsconfig-paths": "^3.9.0",
     "typescript": "^5.2.2"
   }

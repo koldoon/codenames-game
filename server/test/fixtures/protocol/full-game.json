@@ -1,0 +1,1147 @@
+{
+  "seed": 20261226,
+  "steps": [
+    {
+      "name": "cap:room:create",
+      "kind": "ack",
+      "event": "room:create",
+      "payload": {
+        "ok": true,
+        "data": {
+          "roomId": "<id>"
+        }
+      }
+    },
+    {
+      "name": "cap:room:join",
+      "kind": "ack",
+      "event": "room:join",
+      "payload": {
+        "ok": true,
+        "data": {
+          "roomState": {
+            "playersCount": 1,
+            "gamesInRoom": 1,
+            "isFinished": false
+          },
+          "gameStatus": {
+            "id": "<id>",
+            "redLeft": 8,
+            "blueLeft": 9,
+            "move": {
+              "side": 2,
+              "hint": "",
+              "count": 0,
+              "isFinished": false,
+              "isInited": false
+            },
+            "isFinished": false,
+            "gameInRoom": 1,
+            "log": [],
+            "board": [
+              {
+                "name": "канат",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "борозда",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "скейт",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "бушприт",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "форштевень",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "ют",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "шпангоут",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "киль",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "гребень",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "вехотка",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "береста",
+                "side": 4,
+                "uncovered": false
+              },
+              {
+                "name": "шлюпка",
+                "side": 3,
+                "uncovered": false
+              },
+              {
+                "name": "рейд",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "пирс",
+                "side": 4,
+                "uncovered": false
+              },
+              {
+                "name": "навигация",
+                "side": 4,
+                "uncovered": false
+              },
+              {
+                "name": "лоцман",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "фасад",
+                "side": 4,
+                "uncovered": false
+              },
+              {
+                "name": "свеча",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "рулон",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "пена",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "цех",
+                "side": 4,
+                "uncovered": false
+              },
+              {
+                "name": "гравий",
+                "side": 4,
+                "uncovered": false
+              },
+              {
+                "name": "вахта",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "будда",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "баланс",
+                "side": 4,
+                "uncovered": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "reg:room:join",
+      "kind": "ack",
+      "event": "room:join",
+      "payload": {
+        "ok": true,
+        "data": {
+          "roomState": {
+            "playersCount": 2,
+            "gamesInRoom": 1,
+            "isFinished": false
+          },
+          "gameStatus": {
+            "id": "<id>",
+            "redLeft": 8,
+            "blueLeft": 9,
+            "move": {
+              "side": 2,
+              "hint": "",
+              "count": 0,
+              "isFinished": false,
+              "isInited": false
+            },
+            "isFinished": false,
+            "gameInRoom": 1,
+            "log": [],
+            "board": [
+              {
+                "name": "канат",
+                "side": 0
+              },
+              {
+                "name": "борозда",
+                "side": 0
+              },
+              {
+                "name": "скейт",
+                "side": 0
+              },
+              {
+                "name": "бушприт",
+                "side": 0
+              },
+              {
+                "name": "форштевень",
+                "side": 0
+              },
+              {
+                "name": "ют",
+                "side": 0
+              },
+              {
+                "name": "шпангоут",
+                "side": 0
+              },
+              {
+                "name": "киль",
+                "side": 0
+              },
+              {
+                "name": "гребень",
+                "side": 0
+              },
+              {
+                "name": "вехотка",
+                "side": 0
+              },
+              {
+                "name": "береста",
+                "side": 0
+              },
+              {
+                "name": "шлюпка",
+                "side": 0
+              },
+              {
+                "name": "рейд",
+                "side": 0
+              },
+              {
+                "name": "пирс",
+                "side": 0
+              },
+              {
+                "name": "навигация",
+                "side": 0
+              },
+              {
+                "name": "лоцман",
+                "side": 0
+              },
+              {
+                "name": "фасад",
+                "side": 0
+              },
+              {
+                "name": "свеча",
+                "side": 0
+              },
+              {
+                "name": "рулон",
+                "side": 0
+              },
+              {
+                "name": "пена",
+                "side": 0
+              },
+              {
+                "name": "цех",
+                "side": 0
+              },
+              {
+                "name": "гравий",
+                "side": 0
+              },
+              {
+                "name": "вахта",
+                "side": 0
+              },
+              {
+                "name": "будда",
+                "side": 0
+              },
+              {
+                "name": "баланс",
+                "side": 0
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "cap:room:state:joined",
+      "kind": "push",
+      "event": "room:state",
+      "payload": {
+        "playersCount": 2,
+        "gamesInRoom": 1,
+        "isFinished": false
+      }
+    },
+    {
+      "name": "cap:game:hint",
+      "kind": "ack",
+      "event": "game:hint",
+      "payload": {
+        "ok": true,
+        "data": {
+          "move": {
+            "hint": "ЯКОРЬ",
+            "side": 2,
+            "count": 4,
+            "isInited": true,
+            "isFinished": false
+          }
+        }
+      }
+    },
+    {
+      "name": "reg:game:event:hint",
+      "kind": "push",
+      "event": "game:event",
+      "payload": {
+        "event": {
+          "kind": 1,
+          "hint": "ЯКОРЬ",
+          "side": 2,
+          "count": 3
+        },
+        "move": {
+          "hint": "ЯКОРЬ",
+          "side": 2,
+          "count": 4,
+          "isInited": true,
+          "isFinished": false
+        },
+        "blueLeft": 9,
+        "redLeft": 8
+      }
+    },
+    {
+      "name": "reg:game:uncover",
+      "kind": "ack",
+      "event": "game:uncover",
+      "payload": {
+        "ok": true,
+        "data": {
+          "agent": {
+            "index": 1,
+            "name": "борозда",
+            "side": 2,
+            "uncovered": true
+          }
+        }
+      }
+    },
+    {
+      "name": "cap:game:event:uncover",
+      "kind": "push",
+      "event": "game:event",
+      "payload": {
+        "event": {
+          "kind": 0,
+          "side": 2,
+          "index": 1
+        },
+        "move": {
+          "hint": "ЯКОРЬ",
+          "side": 2,
+          "count": 3,
+          "isInited": true,
+          "isFinished": false
+        },
+        "blueLeft": 8,
+        "redLeft": 8
+      }
+    },
+    {
+      "name": "reg:game:event:uncover",
+      "kind": "push",
+      "event": "game:event",
+      "payload": {
+        "event": {
+          "kind": 0,
+          "side": 2,
+          "index": 1
+        },
+        "move": {
+          "hint": "ЯКОРЬ",
+          "side": 2,
+          "count": 3,
+          "isInited": true,
+          "isFinished": false
+        },
+        "blueLeft": 8,
+        "redLeft": 8
+      }
+    },
+    {
+      "name": "reg:game:uncover:duplicate",
+      "kind": "ack",
+      "event": "game:uncover",
+      "payload": {
+        "ok": false,
+        "error": {
+          "code": 1,
+          "message": "Agent is already uncovered or game or move is finished or not yet inited"
+        }
+      }
+    },
+    {
+      "name": "cap:game:hint:final",
+      "kind": "ack",
+      "event": "game:hint",
+      "payload": {
+        "ok": true,
+        "data": {
+          "move": {
+            "hint": "ФИНИШ",
+            "side": 1,
+            "count": 10,
+            "isInited": true,
+            "isFinished": false
+          }
+        }
+      }
+    },
+    {
+      "name": "reg:game:event:hint-final",
+      "kind": "push",
+      "event": "game:event",
+      "payload": {
+        "event": {
+          "kind": 1,
+          "hint": "ФИНИШ",
+          "side": 1,
+          "count": 9
+        },
+        "move": {
+          "hint": "ФИНИШ",
+          "side": 1,
+          "count": 10,
+          "isInited": true,
+          "isFinished": false
+        },
+        "blueLeft": 8,
+        "redLeft": 8
+      }
+    },
+    {
+      "name": "reg:game:uncover:assassin",
+      "kind": "ack",
+      "event": "game:uncover",
+      "payload": {
+        "ok": true,
+        "data": {
+          "agent": {
+            "index": 11,
+            "name": "шлюпка",
+            "side": 3,
+            "uncovered": true
+          }
+        }
+      }
+    },
+    {
+      "name": "cap:game:events:finish",
+      "kind": "push",
+      "event": "game:event",
+      "payload": [
+        {
+          "event": {
+            "kind": 0,
+            "side": 3,
+            "index": 11
+          },
+          "move": {
+            "hint": "ФИНИШ",
+            "side": 1,
+            "count": 9,
+            "isInited": true,
+            "isFinished": true
+          },
+          "blueLeft": 8,
+          "redLeft": 8
+        },
+        {
+          "event": {
+            "kind": 2,
+            "sideWinner": 2
+          },
+          "move": {
+            "hint": "ФИНИШ",
+            "side": 1,
+            "count": 9,
+            "isInited": true,
+            "isFinished": true
+          },
+          "blueLeft": 8,
+          "redLeft": 8
+        }
+      ]
+    },
+    {
+      "name": "reg:game:events:finish",
+      "kind": "push",
+      "event": "game:event",
+      "payload": [
+        {
+          "event": {
+            "kind": 0,
+            "side": 3,
+            "index": 11
+          },
+          "move": {
+            "hint": "ФИНИШ",
+            "side": 1,
+            "count": 9,
+            "isInited": true,
+            "isFinished": true
+          },
+          "blueLeft": 8,
+          "redLeft": 8
+        },
+        {
+          "event": {
+            "kind": 2,
+            "sideWinner": 2
+          },
+          "move": {
+            "hint": "ФИНИШ",
+            "side": 1,
+            "count": 9,
+            "isInited": true,
+            "isFinished": true
+          },
+          "blueLeft": 8,
+          "redLeft": 8
+        }
+      ]
+    },
+    {
+      "name": "cap:room:new-game",
+      "kind": "ack",
+      "event": "room:new-game",
+      "payload": {
+        "ok": true,
+        "data": {
+          "gameStatus": {
+            "id": "<id>",
+            "redLeft": 8,
+            "blueLeft": 9,
+            "move": {
+              "side": 2,
+              "hint": "",
+              "count": 0,
+              "isFinished": false,
+              "isInited": false
+            },
+            "isFinished": false,
+            "gameInRoom": 2,
+            "log": [],
+            "board": [
+              {
+                "name": "фальшборт",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "канат",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "борозда",
+                "side": 4,
+                "uncovered": false
+              },
+              {
+                "name": "форштевень",
+                "side": 4,
+                "uncovered": false
+              },
+              {
+                "name": "ют",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "шпангоут",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "киль",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "гребень",
+                "side": 4,
+                "uncovered": false
+              },
+              {
+                "name": "вехотка",
+                "side": 4,
+                "uncovered": false
+              },
+              {
+                "name": "береста",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "рейд",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "навигация",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "лоцман",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "ключик",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "череда",
+                "side": 4,
+                "uncovered": false
+              },
+              {
+                "name": "тундра",
+                "side": 4,
+                "uncovered": false
+              },
+              {
+                "name": "свеча",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "рулон",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "пена",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "мостик",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "гравий",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "вахта",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "будда",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "баланс",
+                "side": 4,
+                "uncovered": false
+              },
+              {
+                "name": "якорь",
+                "side": 3,
+                "uncovered": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "cap:game:started",
+      "kind": "push",
+      "event": "game:started",
+      "payload": {
+        "gameStatus": {
+          "id": "<id>",
+          "redLeft": 8,
+          "blueLeft": 9,
+          "move": {
+            "side": 2,
+            "hint": "",
+            "count": 0,
+            "isFinished": false,
+            "isInited": false
+          },
+          "isFinished": false,
+          "gameInRoom": 2,
+          "log": [],
+          "board": [
+            {
+              "name": "фальшборт",
+              "side": 2,
+              "uncovered": false
+            },
+            {
+              "name": "канат",
+              "side": 2,
+              "uncovered": false
+            },
+            {
+              "name": "борозда",
+              "side": 4,
+              "uncovered": false
+            },
+            {
+              "name": "форштевень",
+              "side": 4,
+              "uncovered": false
+            },
+            {
+              "name": "ют",
+              "side": 2,
+              "uncovered": false
+            },
+            {
+              "name": "шпангоут",
+              "side": 1,
+              "uncovered": false
+            },
+            {
+              "name": "киль",
+              "side": 1,
+              "uncovered": false
+            },
+            {
+              "name": "гребень",
+              "side": 4,
+              "uncovered": false
+            },
+            {
+              "name": "вехотка",
+              "side": 4,
+              "uncovered": false
+            },
+            {
+              "name": "береста",
+              "side": 1,
+              "uncovered": false
+            },
+            {
+              "name": "рейд",
+              "side": 2,
+              "uncovered": false
+            },
+            {
+              "name": "навигация",
+              "side": 1,
+              "uncovered": false
+            },
+            {
+              "name": "лоцман",
+              "side": 2,
+              "uncovered": false
+            },
+            {
+              "name": "ключик",
+              "side": 2,
+              "uncovered": false
+            },
+            {
+              "name": "череда",
+              "side": 4,
+              "uncovered": false
+            },
+            {
+              "name": "тундра",
+              "side": 4,
+              "uncovered": false
+            },
+            {
+              "name": "свеча",
+              "side": 2,
+              "uncovered": false
+            },
+            {
+              "name": "рулон",
+              "side": 1,
+              "uncovered": false
+            },
+            {
+              "name": "пена",
+              "side": 2,
+              "uncovered": false
+            },
+            {
+              "name": "мостик",
+              "side": 1,
+              "uncovered": false
+            },
+            {
+              "name": "гравий",
+              "side": 1,
+              "uncovered": false
+            },
+            {
+              "name": "вахта",
+              "side": 1,
+              "uncovered": false
+            },
+            {
+              "name": "будда",
+              "side": 2,
+              "uncovered": false
+            },
+            {
+              "name": "баланс",
+              "side": 4,
+              "uncovered": false
+            },
+            {
+              "name": "якорь",
+              "side": 3,
+              "uncovered": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "reg:game:started",
+      "kind": "push",
+      "event": "game:started",
+      "payload": {
+        "gameStatus": {
+          "id": "<id>",
+          "redLeft": 8,
+          "blueLeft": 9,
+          "move": {
+            "side": 2,
+            "hint": "",
+            "count": 0,
+            "isFinished": false,
+            "isInited": false
+          },
+          "isFinished": false,
+          "gameInRoom": 2,
+          "log": [],
+          "board": [
+            {
+              "name": "фальшборт",
+              "side": 0
+            },
+            {
+              "name": "канат",
+              "side": 0
+            },
+            {
+              "name": "борозда",
+              "side": 0
+            },
+            {
+              "name": "форштевень",
+              "side": 0
+            },
+            {
+              "name": "ют",
+              "side": 0
+            },
+            {
+              "name": "шпангоут",
+              "side": 0
+            },
+            {
+              "name": "киль",
+              "side": 0
+            },
+            {
+              "name": "гребень",
+              "side": 0
+            },
+            {
+              "name": "вехотка",
+              "side": 0
+            },
+            {
+              "name": "береста",
+              "side": 0
+            },
+            {
+              "name": "рейд",
+              "side": 0
+            },
+            {
+              "name": "навигация",
+              "side": 0
+            },
+            {
+              "name": "лоцман",
+              "side": 0
+            },
+            {
+              "name": "ключик",
+              "side": 0
+            },
+            {
+              "name": "череда",
+              "side": 0
+            },
+            {
+              "name": "тундра",
+              "side": 0
+            },
+            {
+              "name": "свеча",
+              "side": 0
+            },
+            {
+              "name": "рулон",
+              "side": 0
+            },
+            {
+              "name": "пена",
+              "side": 0
+            },
+            {
+              "name": "мостик",
+              "side": 0
+            },
+            {
+              "name": "гравий",
+              "side": 0
+            },
+            {
+              "name": "вахта",
+              "side": 0
+            },
+            {
+              "name": "будда",
+              "side": 0
+            },
+            {
+              "name": "баланс",
+              "side": 0
+            },
+            {
+              "name": "якорь",
+              "side": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "cap:room:state:left",
+      "kind": "push",
+      "event": "room:state",
+      "payload": {
+        "playersCount": 1,
+        "gamesInRoom": 2,
+        "isFinished": false
+      }
+    },
+    {
+      "name": "resync:room:join",
+      "kind": "ack",
+      "event": "room:join",
+      "payload": {
+        "ok": true,
+        "data": {
+          "roomState": {
+            "playersCount": 2,
+            "gamesInRoom": 2,
+            "isFinished": false
+          },
+          "gameStatus": {
+            "id": "<id>",
+            "redLeft": 8,
+            "blueLeft": 9,
+            "move": {
+              "side": 2,
+              "hint": "",
+              "count": 0,
+              "isFinished": false,
+              "isInited": false
+            },
+            "isFinished": false,
+            "gameInRoom": 2,
+            "log": [],
+            "board": [
+              {
+                "name": "фальшборт",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "канат",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "борозда",
+                "side": 4,
+                "uncovered": false
+              },
+              {
+                "name": "форштевень",
+                "side": 4,
+                "uncovered": false
+              },
+              {
+                "name": "ют",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "шпангоут",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "киль",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "гребень",
+                "side": 4,
+                "uncovered": false
+              },
+              {
+                "name": "вехотка",
+                "side": 4,
+                "uncovered": false
+              },
+              {
+                "name": "береста",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "рейд",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "навигация",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "лоцман",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "ключик",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "череда",
+                "side": 4,
+                "uncovered": false
+              },
+              {
+                "name": "тундра",
+                "side": 4,
+                "uncovered": false
+              },
+              {
+                "name": "свеча",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "рулон",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "пена",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "мостик",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "гравий",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "вахта",
+                "side": 1,
+                "uncovered": false
+              },
+              {
+                "name": "будда",
+                "side": 2,
+                "uncovered": false
+              },
+              {
+                "name": "баланс",
+                "side": 4,
+                "uncovered": false
+              },
+              {
+                "name": "якорь",
+                "side": 3,
+                "uncovered": false
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

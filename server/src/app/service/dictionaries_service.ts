@@ -17,10 +17,13 @@ import { appRoot } from '../../root';
  */
 export class DictionariesService implements OnApplicationInit {
     private readonly logger = Logecom.createLogger(DictionariesService.name);
-    private readonly dataDir = path.join(appRoot, '../data');
     private readonly dictionaries: Dictionary[] = [];
 
-    constructor() {
+    /**
+     * @param dataDir dictionary source; defaults to the production
+     *     `dist/data`. Injectable for tests (fixture dictionaries).
+     */
+    constructor(private readonly dataDir: string = path.join(appRoot, '../data')) {
         bindClass(this);
     }
 
