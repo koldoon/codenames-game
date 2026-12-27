@@ -239,6 +239,23 @@ body .mat-mdc-card {
     box-shadow: 0 6px 0 rgba(0, 0, 0, 0.4);
     color: #e8e6f0;
     margin-top: 0; // переопределяем дефолтный margin Material
+    // Legacy .mat-card имел padding: 16px на самой карточке; в MDC паддинги
+    // переехали в обёртки content/header/actions, а наши шаблоны наполовину
+    // кладут детей прямо в карточку — без этого поля контент упирался в края
+    padding: 16px;
+}
+
+// MDC-обёртка контента несёт горизонтальные паддинги (0 16px), legacy — нет
+// (поля давала карточка): обнуляем, чтобы поля не складывались вдвое
+body .mat-mdc-card .mat-mdc-card-content {
+    padding: 0;
+}
+
+// Legacy actions: padding 8px 0 + отрицательные боковые margin'ы (кнопки
+// встают вровень с полями карточки); MDC — padding 8px со всех сторон
+body .mat-mdc-card .mat-mdc-card-actions {
+    padding: 8px 0;
+    margin: 0 -8px;
 }
 
 body .mat-mdc-card-title {
