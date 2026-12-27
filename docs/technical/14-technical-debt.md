@@ -32,7 +32,7 @@
 | # | Что | Где | Детали |
 |---|---|---|---|
 | C1 | ~~🟠 `JSON.parse` в WS-обработчике без try/catch~~ **исправлено** миграцией на socket.io | ~~`games_gateway.ts`~~ | Старый гейтвей удалён; socket.io сам парсит фреймы, некорректный клиент просто не подключится |
-| C2 | 🟠 `uncaughtException`/`unhandledRejection` только логируются, процесс продолжает работу | `application.ts` (конструктор) | возможное продолжение в неопределённом состоянии; лучше логировать + выходить, полагаясь на внешний супервизор (pm2 уже в зависимостях) |
+| C2 | 🟠 `uncaughtException`/`unhandledRejection` только логируются, процесс продолжает работу | `application.ts` (конструктор) | возможное продолжение в неопределённом состоянии; лучше логировать + выходить, полагаясь на внешний супервизор (прод: docker `--restart always`; pm2 удалён, декабрь 2026) |
 | C3 | ~~🟠 Лог очистки всегда печатает `games_removed: 0`~~ **исправлено** | ~~`games_service.ts`~~ | Новый цикл (`RoomsService.beginRoomsCleanupCycle`) печатает фактическое число удалённых комнат |
 | C4 | 🟠 `GameFlowPanelComponent.updateGameLog`: `this.log[0].push(...)` без проверки | `game-flow-panel.component.ts` | работает только потому, что первое событие игры всегда шифровка; при ином порядке — TypeError |
 | C5 | ~~🟡 `String(from)` при отсутствии query-параметра `from` даёт `"undefined"`~~ **исправлено** | ~~`games_controller.ts`~~ | REST `create` удалён; в `room:create` нет параметра «предыдущая игра» вовсе |
@@ -42,7 +42,7 @@
 | C9 | 🟡 `RoomService.uncoverAgent` оптимистично ставит `uncovered: false`, реальное значение приходит из `game:event` | `room.service.ts` | кратковременная рассинхронизация состояния (мигание карточки у капитана); сохранено из старого `GameService` |
 | C10 | ~~🟡 Replacer в `storeGames`: разный precedence для `lastGame`/`rootGame`~~ **исправлено** | ~~`games_service.ts`~~ | полей цепочки нет; `rooms.json` сериализуется без replacer'а (ссылочных полей не осталось) |
 | C11 | ~~🟡 `lastModified` обновляется только при `uncoverAgent`, шифровки его не двигают~~ **исправлено** на уровне комнаты | `game_model.ts`, `rooms_service.ts` | cleanup теперь смотрит на `room.lastActivityAt`, который трогается и на шифровку, и на join/leave; `GameModel.lastModified` остался, но на удаление больше не влияет |
-| C12 | 🟡 Мёртвый код: `define_nested_routes.ts`, ассеты `ubuntu-condensed`, зависимость `gsap`, `tsconfig.build.json` | см. [03-project-structure.md §3.4](03-project-structure.md) | `PingMessage` удалён вместе с ws-протоколом; остальное — как было |
+| C12 | 🟡 Мёртвый код: `define_nested_routes.ts`, ассеты `ubuntu-condensed`, `tsconfig.build.json` | см. [03-project-structure.md §3.4](03-project-structure.md) | `PingMessage` и зависимость `gsap` удалены; остальное — как было |
 | C13 | ~~🟡 Тесты `game.test.ts` последовательно зависимы (общий `gameId`) и могут быть нестабильны (случайный агент)~~ **исправлено** (ветка `tests`): файл удалён; новые тесты изолированы, случайность детерминирована сидом (`test/helpers/random.ts`) | `server/test/` | — |
 | C14 | ~~🟡 `@types/jest@25` против `jest@29`~~ **исправлено** (ветка `tests`): `@types/jest@^29` | `server/package.json` | — |
 
@@ -62,10 +62,11 @@
 | E1 | 🔴 Angular 9 | 9.1.3 (2020) | давно EOL; обновления Angular 9→19 нетронуты (dependabot-ветки заброшены) |
 | E2 | ~~🟠 Node 12 в Docker-образах~~ **исправлено** (ветка `node-upgrade`, 2026-12-27): `node:26-alpine` (LTS «Lithium»), `engines: >=26` в `server/package.json`, CI на Node 26; проверено 46 тестами, 22/22 smoke, персистентностью и graceful-остановкой | `dockerfile`, `dockerfile.staged`, `.github/workflows/tests.yml` | — |
 | E3 | 🟠 tslint | ~6.1.2 | Angular официально рекомендовал переход на ESLint ещё в v9; `ng lint` использует tslint-билдер |
-| E4 | 🟠 express 4 / helmet 3 | — | мажорно устарели (express 5, helmet 7+); миграция нетривиальна (helmet API менялся). ws 7 удалён при переходе на socket.io 4 (актуален) |
+| E4 | 🟠 express 4 / helmet 3 | express ^4.22.3 (последняя 4.x) / helmet ^3.22.0 | мажорно устарели (express 5, helmet 7+); миграция нетривиальна (helmet API менялся). ws 7 удалён при переходе на socket.io 4 (актуален) |
 | E5 | 🟡 `rxjs@6` | сервер и клиент | rxjs 7+ изменил операторы/webSocket API |
 | E6 | 🟡 `copy-node-modules@1.0.4` | — | нишевый пакет, мало поддерживаемый |
 | E7 | 🟡 Protractor | ~5.4.4 | deprecated (разработка прекращена) |
+| E8 | 🟡 14 dev-only advisories в тулчейне сервера (6 high / 7 moderate / 1 low): eslint 8 / jest 29 (brace-expansion, braces, micromatch, picomatch, browserslist, @babel/*, lodash, flatted, semver, ajv) и yargs/copy-node-modules | `server/package.json` + lock | прод-дерево чистое (0 advisory в `dist/server/node_modules`, проверено); чинится мажор-апгрейдом eslint/jest или заменой copy-node-modules |
 
 ## 14.6. Потенциальные узкие места / масштабирование
 

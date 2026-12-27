@@ -162,7 +162,7 @@ codenames-game/
   не импортируется нигде.
 - `frontend/src/assets/fonts/ubuntu-condensed*` — не импортируются ни одним SCSS/TS
   (единственная ссылка — внутри самого `ubuntu-condensed.css`).
-- `gsap` в `frontend/package.json` — не импортируется.
+- ~~`gsap` в `frontend/package.json`~~ — удалён из зависимостей (декабрь 2026).
 - `server/tsconfig.build.json` — ни один скрипт его не упоминает.
 - `PingMessage` (`api/ws/game_messages.ts`) — определён, но никогда не отправляется
   (сервер использует protocol-level `ws.ping()`).

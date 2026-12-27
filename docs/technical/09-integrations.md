@@ -32,7 +32,8 @@ Ubuntu Condensed с `@font-face` в `ubuntu-condensed.css`. **Ни один SCSS
 `shuffle-array`, `rxjs`. На клиенте: Angular 9 + Material 9 + `zone.js` + `rxjs` + `tslib` +
 `socket.io-client-app` (алиас `socket.io-client`, pin 4.5.4).
 
-Пакет `gsap` (frontend) объявлен, но не импортируется — при `npm install` ставится зря.
+Пакет `gsap` (frontend) был объявлен, но не импортировался — удалён из зависимостей
+(декабрь 2026).
 
 `copy-node-modules` (server, dev) — утилита сборки, копирующая `node_modules` в `dist/server`;
 именно поэтому Docker-образ можно делать «тонким» (только `dist/`).
