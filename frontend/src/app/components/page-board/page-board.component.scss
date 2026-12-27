@@ -25,9 +25,12 @@ mat-toolbar {
     // с добавленной кнопкой панели счёт красных уходил на вторую строку
     grid-template-columns: repeat(4, auto) 1fr repeat(4, auto);
     grid-column-gap: 0.5rem;
-    // ячейки по центру: у кнопок (Press Start 2P) и статистики (Play) разные
-    // метрики, при stretch текст «плавал» по высоте — baseline не совпадал
-    align-items: center;
+    // Ячейки по базлайну: кнопки (Press Start 2P) и статистика (Play) —
+    // разные метрики, при center базлайны не совпадали (ревью owner).
+    // Ячейки без текста (икночные кнопки) возвращены на center: их
+    // «базлайн» — нижняя кромка бокса, она уронила бы их ниже строки;
+    // разделитель stretch'ится, score уже stretch'ится своим правилом
+    align-items: baseline;
     border-bottom: #14121f 4px solid;
     height: 56px; // always condensed
 
@@ -54,6 +57,9 @@ mat-toolbar {
     }
 
     .refresh {
+        // кнопка-иконка без текста: её «базлайн» = нижняя кромка — держим
+        // на center (см. align-items: baseline тулбара)
+        align-self: center;
         opacity: 0.6;
 
         &:hover {
@@ -202,6 +208,8 @@ mat-toolbar {
 
 .log-toggle {
     display: none;
+    // кнопка-иконка без текста: «базлайн» = нижняя кромка — держим на center
+    align-self: center;
     position: relative;
 }
 
