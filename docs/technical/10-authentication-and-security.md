@@ -71,7 +71,7 @@ if (playerType == PlayerType.Spymaster) {
    и выдавать «ключ капитана» отдельным токеном; проверять роль на сервере.
 2. Rate limiting на `room:create` и socket-подключения (например, `express-rate-limit`
    для handshake или лимитер внутри socket.io middleware).
-3. Завершение процесса при `uncaughtException` (или хотя бы restart-менеджер — pm2 уже в
-   зависимостях, но не используется).
+3. Завершение процесса при `uncaughtException` (или полагаться на внешний супервизор —
+   в проде docker `--restart always`; pm2 удалён из зависимостей, декабрь 2026).
 4. Криптостойкий генератор id (`crypto.randomBytes`) — дешёвая замена `Math.random`.
 6. Ограничение длины шифровки и размера `events`.

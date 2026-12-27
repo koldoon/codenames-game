@@ -68,18 +68,17 @@
 |---|---|---|
 | Node.js | образ `node:26-alpine` (Docker, LTS «Lithium»); проверено на Node 26.15.1 | рантайм |
 | TypeScript | ^5.2.2 (в HEAD был ^3.9.3), target `es2017`, `strict: true` | язык |
-| Express | ^4.17.1 | HTTP-фреймворк, раздача статики и SPA-fallback |
+| Express | ^4.22.3 | HTTP-фреймворк, раздача статики и SPA-fallback |
 | socket.io | ^4.8.1 | realtime-транспорт (`/socket.io/`, websocket+polling, heartbeat) |
 | helmet | ^3.22.0 | security-заголовки (дефолтные настройки) |
-| compression | ^1.7.4 | gzip-сжатие ответов |
+| compression | ^1.8.2 | gzip-сжатие ответов |
 | http-errors | ^1.7.3 | генерация HTTP-ошибок (404/400); гейтвей превращает их в ack-ошибки |
-| js-yaml | ^4.1.0 | парсинг словарей (`data/*.yaml`) |
+| js-yaml | ^4.3.3 | парсинг словарей (`data/*.yaml`) |
 | rxjs | ^6.5.5 | только `Subject` для внутренней шины событий (gameEvents$, playersChanged$, gameStarted$) |
 | shuffle-array | ^1.0.1 | перемешивание слов и сторон на доске |
 | bytes, pretty-ms, dateformat, colors, on-finished | — | утилиты логгера/статистики |
-| Jest | ^29.7.0 (конфиг `preset: ts-jest`, но `ts-jest` не установлен) | тесты |
+| Jest | ^29.7.0 (+ `ts-jest` ^29.4.15, preset `ts-jest`) | тесты |
 | ESLint + Prettier | ^8.53 / ^2.0.5 | линт/формат (`server/.eslintrc.js`, `server/.prettierrc`) |
-| pm2 | ^5.3.0 | в devDependencies, **не используется ни одним скриптом** |
 
 Сборка: `tsc` → `dist/server`, затем `copy-node-modules` копирует `node_modules` внутрь
 `dist/server` (самодостаточный артефакт для Docker); `postbuild` копирует `data/` и пишет
@@ -95,9 +94,8 @@ git-коммит в `dist/server/version`.
 | rxjs | ~6.5.5 | `BehaviorSubject`, debounce/distinct для индикатора соединения |
 | socket.io-client-app (алиас `socket.io-client`) | 4.5.4 (pin!) | realtime-клиент; 4.6+ не собирается на TypeScript 3.8 (типы с variadic tuple types). Алиас обязателен: верхнее имя `socket.io-client` в node_modules отдано клиентскому бандлу karma (см. [12-development-guide](12-development-guide.md)) |
 | zone.js | ~0.10.3 | зоны Angular |
-| gsap | ^3.2.6 | **объявлен в зависимостях, но в коде не импортируется** (мёртвая зависимость) |
 | tslint / codelyzer | ~6.1.2 / ^5.2.2 | линт (deprecated-инструмент для Angular 9) |
-| Jasmine/Karma/Protractor | в devDependencies | **нерабочие заготовки**: нет `karma.conf.js`, `tsconfig.spec.json`, `protractor.conf.js`, нет цели `test` в `angular.json` |
+| Jasmine/Karma/Protractor | в devDependencies | модульные тесты работают (karma.conf.js, цели `test`/`test:ci` — ветка `tests`); protractor/e2e — нерабочая заготовка (осознанно не восстановлен) |
 
 Сборка: `ng build --prod` (AOT) → `dist/frontend` (см. `outputPath` в `frontend/angular.json`).
 
