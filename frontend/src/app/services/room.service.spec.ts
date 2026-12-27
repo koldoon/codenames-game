@@ -1,5 +1,5 @@
 import { fakeAsync, tick } from '@angular/core/testing';
-import { Socket } from 'socket.io-client-app';
+import { Socket } from 'socket.io-client';
 import { ackFail, ackOk } from '../../../../server/src/api/io/ack';
 import {
     GameEventPush,

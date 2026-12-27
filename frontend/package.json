@@ -23,7 +23,7 @@
     "@angular/platform-browser-dynamic": "~13.4.0",
     "@angular/router": "~13.4.0",
     "rxjs": "~6.5.5",
-    "socket.io-client-app": "npm:socket.io-client@4.5.4",
+    "socket.io-client": "4.5.4",
     "tslib": "^2.9.1",
     "zone.js": "~0.11.8"
   },

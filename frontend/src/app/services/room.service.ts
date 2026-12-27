@@ -2,11 +2,11 @@ import { Injectable } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { debounceTime, distinct, tap } from 'rxjs/operators';
-// ВАЖНО: импорт через алиас, а не из «socket.io-client» — см. docs/technical/12-development-guide.md:
-// верхний уровень node_modules/socket.io-client принадлежит karma (socket.io 2.x, EIO=3),
-// приложение использует свою версию 4.5.4 (EIO=4), установленную под именем «socket.io-client-app».
-// Версия зафиксирована точно: типы 4.6+ не парсятся TS 3.8 (Angular 9).
-import { io, Socket } from 'socket.io-client-app';
+// socket.io-client закреплён точно на 4.5.4 (снять pin — после Angular-эпика,
+// когда типы 4.8+ проверены под TS 5.x). Старый алиас socket.io-client-app —
+// обход конфликта с верхним socket.io-client 2.x (EIO=3) от karma 5 — больше
+// не нужен: karma 6 носит собственный клиент socket.io 4.x.
+import { io, Socket } from 'socket.io-client';
 import { Ack } from '../../../../server/src/api/io/ack';
 import {
     GameEventPush,
