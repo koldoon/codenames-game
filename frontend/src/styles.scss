@@ -252,10 +252,14 @@ body .mat-mdc-card .mat-mdc-card-content {
 }
 
 // Legacy actions: padding 8px 0 + отрицательные боковые margin'ы (кнопки
-// встают вровень с полями карточки); MDC — padding 8px со всех сторон
+// встают вровень с полями карточки); MDC — padding 8px со всех сторон.
+// Gap: в MDC-ряде actions кнопки прилипают друг к другу (legacy-правило
+// margin давало только stroked-кнопкам); 8px — ритм Material, заметно
+// между text/raised-кнопками в пиксель-теме
 body .mat-mdc-card .mat-mdc-card-actions {
     padding: 8px 0;
     margin: 0 -8px;
+    gap: 8px;
 }
 
 body .mat-mdc-card-title {
