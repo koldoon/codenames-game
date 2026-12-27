@@ -1,5 +1,5 @@
 import { ClipboardModule } from '@angular/cdk/clipboard';
-import { HTTP_INTERCEPTORS, HttpClientModule } from '@angular/common/http';
+import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { NgModule } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatBadgeModule } from '@angular/material/badge';
@@ -57,7 +57,6 @@ import { SpymasterHintInputComponent } from './components/page-board/game-flow-p
     ],
     imports: [
         BrowserModule,
-        HttpClientModule,
         AppRoutingModule,
         BrowserAnimationsModule,
         ClipboardModule,
@@ -84,7 +83,8 @@ import { SpymasterHintInputComponent } from './components/page-board/game-flow-p
         DictionariesService,
         RoomService,
         HttpLoadingStatusService,
-        AppRoutingNavigationService
+        AppRoutingNavigationService,
+        provideHttpClient(withInterceptorsFromDi())
     ],
     bootstrap: [AppComponent]
 })
