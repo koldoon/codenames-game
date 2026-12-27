@@ -5,7 +5,7 @@
 | Слой | Фреймворк | Состояние |
 |---|---|---|
 | Сервер | Jest 29 + ts-jest 29 | ✅ работает: 6 suite / 46 тестов, `npm test` из `server/` (~1 с) |
-| Клиент | Karma 5 + Jasmine 3.5 (headless Chrome) | ✅ работает: 49 тестов (`RoomService` + компоненты `PageBoard`/`PageJoin`/`PageStart`), `npm test` / `npm run test:ci` из `frontend/` |
+| Клиент | Karma 6 + Jasmine 3.5 (headless Chrome) | ✅ работает: 49 тестов (`RoomService` + компоненты `PageBoard`/`PageJoin`/`PageStart`), `npm test` / `npm run test:ci` из `frontend/` |
 | E2E | — | ручная браузерная проверка ([16 §16.9](16-rooms-and-socketio.md)) + golden-протокольные тесты |
 | CI | GitHub Actions | ✅ `.github/workflows/tests.yml`: серверные и клиентские тесты на push в master и на каждый PR |
 
@@ -137,15 +137,16 @@ NODE_OPTIONS=--openssl-legacy-provider npm run test:ci # headless, --watch=false
 
 ### Грабли, о которых нужно знать (проверено вживую, декабрь 2026)
 
-1. **Алиас `socket.io-client-app` — не косметика.** socket.io-сервер karma 5
-   (v2.1.1, EIO=3) отдаёт браузеру клиентский бандл `socket.io.js` из верхнего
-   `node_modules/socket.io-client` (socket.io резолвит его относительным путём
-   `../../socket.io-client/dist/socket.io.js`). Если туда попадёт клиент приложения
-   (4.5.4, EIO=4), браузер и karma не поймут друг друга: handshake «проходит» на
-   HTTP-уровне, но `register` никогда не доходит — симтом:
-   `ChromeHeadless have not captured in 60000 ms` и переподключения с
-   экспоненциальным backoff. Поэтому клиент приложения установлен под именем
-   `socket.io-client-app` (npm alias), а импорты — `from 'socket.io-client-app'`.
+1. **Алиас `socket.io-client-app` — не косметика.** Клиент приложения установлен под
+   этим именем (npm alias, pin 4.5.4 — типы 4.6+ не парсятся TS 3.8), импорты —
+   `from 'socket.io-client-app'`. Верхнее имя `socket.io-client` в `node_modules`
+   за приложением не закреплено: karma 6 (socket.io 4.x, EIO=4) отдаёт браузеру
+   собственный клиентский бандл из пакета socket.io, а верхнего `socket.io-client`
+   в дереве больше нет — переименование импорта обратно ломает резолвинг.
+   Историческая справка (karma 5): socket.io 2.1.1 (EIO=3) брал клиентский бандл
+   из верхнего `node_modules/socket.io-client`; если туда попадал клиент приложения
+   (EIO=4), браузер и karma не понимали друг друга — симптом:
+   `ChromeHeadless have not captured in 60000 ms`.
 2. **Не добавлять в karma-лаунчеры свой `--user-data-dir`.** ETag у
    `/socket.io/socket.io.js` — версия пакета socket.io (не содержимого бандла):
    при смене версии браузера с фиксированным профилем отдаётся устаревший бандл
@@ -156,7 +157,8 @@ NODE_OPTIONS=--openssl-legacy-provider npm run test:ci # headless, --watch=false
 ### Что не покрыто на клиенте
 
 - `e2e`/protractor — не восстанавливались (осознанно; ручная проверка — [16 §16.9](16-rooms-and-socketio.md)).
-- Цель `lint` ссылается на отсутствующий `e2e/tsconfig.json` — `ng lint` не запускается.
+- ~~Цель `lint` ссылается на отсутствующий `e2e/tsconfig.json`~~ — исправлено
+  (ветка `lint-and-specs`): таргет почищен, `ng lint` работает.
 - Компоненты (page-board и др.) — без spec'ов; логика доски частично проверяется
   серверными golden-тестами (role-aware статусы), клиентская — только через
   ручную проверку.
