@@ -13,7 +13,7 @@
             </div>
             } @for (turn of log; track turn) {
             <div class="turn">
-                @for (item of turn; track logItemText(i, item); let i = $index)
+                @for (item of turn; track logItemText(item); let i = $index)
                 {
                 <app-log-item [logItem]="item" [isHint]="i == 0"></app-log-item>
                 }

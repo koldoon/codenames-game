@@ -1,11 +1,9 @@
 {
     "compileOnSave": false,
     "compilerOptions": {
-        "baseUrl": "./",
         "outDir": "../dist/frontend/tsc-out",
         "sourceMap": true,
         "declaration": false,
-        "downlevelIteration": true,
         "emitDecoratorMetadata": true,
         "experimentalDecorators": true,
         "module": "esnext",
@@ -13,6 +11,7 @@
         "importHelpers": true,
         "target": "ES2022",
         "typeRoots": ["node_modules/@types"],
-        "useDefineForClassFields": false
+        "useDefineForClassFields": false,
+        "strict": false
     }
 }
