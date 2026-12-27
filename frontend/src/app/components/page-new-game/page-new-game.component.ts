@@ -1,5 +1,10 @@
 import { Location } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import {
+    Component,
+    OnInit,
+    inject,
+    ChangeDetectionStrategy,
+} from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { DictionaryDescription } from '../../../../../server/src/api/dictionary_description';
 import { AppRoutingNavigationService } from '../../app-routing-navigation.service';
@@ -9,16 +14,16 @@ import { RoomService } from '../../services/room.service';
 @Component({
     selector: 'app-page-dictionaries',
     templateUrl: './page-new-game.component.html',
-    styleUrls: ['./page-new-game.component.scss']
+    styleUrls: ['./page-new-game.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
 })
 export class PageNewGameComponent implements OnInit {
-    constructor(
-        private dictionariesService: DictionariesService,
-        private snackBar: MatSnackBar,
-        private navigation: AppRoutingNavigationService,
-        private location: Location,
-        private roomService: RoomService) {
-    }
+    private dictionariesService = inject(DictionariesService);
+    private snackBar = inject(MatSnackBar);
+    private navigation = inject(AppRoutingNavigationService);
+    private location = inject(Location);
+    private roomService = inject(RoomService);
 
     dictionaries: DictionaryDescription[] = [];
 
@@ -27,9 +32,14 @@ export class PageNewGameComponent implements OnInit {
     }
 
     onDictionarySelect(index: number) {
-        this.roomService.createRoom(index)
-            .then(roomId => this.navigation.toRoomJoin(roomId))
-            .catch(reason => this.snackBar.open('Что-то пошло не так...', 'Тваю ж мать!', { duration: 5000 }));
+        this.roomService
+            .createRoom(index)
+            .then((roomId) => this.navigation.toRoomJoin(roomId))
+            .catch(() =>
+                this.snackBar.open('Что-то пошло не так...', 'Тваю ж мать!', {
+                    duration: 5000,
+                })
+            );
     }
 
     onBackClick() {

@@ -120,32 +120,31 @@ http + socket.io сервер на эфемерном порту (паралле
     `src/app/components/page-start/page-start.component.spec.ts` (2) — навигация
     и копирование ссылки.
 
-  Компоненты инстанцируются напрямую с моками зависимостей (Testbed не нужен —
-  их логика не зависит от template-рендеринга); шаблоны не рендерятся — это уровень
-  ручной/E2E проверки ([16 §16.9](16-rooms-and-socketio.md)).
+  Компоненты инстанцируются через `TestBed.runInInjectionContext(() => new X())`
+  с моками-провайдерами (inject()-зависимости резолвятся из контекста инъекции
+  тестового модуля); шаблоны не рендерятся — это уровень ручной/E2E проверки
+  ([16 §16.9](16-rooms-and-socketio.md)).
 
 ```bash
 cd frontend
-NODE_OPTIONS=--openssl-legacy-provider npm test        # открытый Chrome, watch
-NODE_OPTIONS=--openssl-legacy-provider npm run test:ci # headless, --watch=false (CI)
+npm test        # открытый Chrome, watch
+npm run test:ci # headless, --watch=false (CI)
 ```
 
-`NODE_OPTIONS=--openssl-legacy-provider` нужен только на Node ≥17 (webpack 4, B6);
-на Node 12–16 не требуется. Realtime-соединение в тестах не используется: шов
+Realtime-соединение в тестах не используется: шов
 `RoomService.createSocket()` (protected-метод) подменяется в spec'е фейком —
 минимальное подмножество `Socket` (`on`/`emit` + имитация push'ов и ack).
 
 ### Грабли, о которых нужно знать (проверено вживую, декабрь 2026)
 
-1. **Алиас `socket.io-client-app` — не косметика.** socket.io-сервер karma 5
-   (v2.1.1, EIO=3) отдаёт браузеру клиентский бандл `socket.io.js` из верхнего
-   `node_modules/socket.io-client` (socket.io резолвит его относительным путём
-   `../../socket.io-client/dist/socket.io.js`). Если туда попадёт клиент приложения
-   (4.5.4, EIO=4), браузер и karma не поймут друг друга: handshake «проходит» на
-   HTTP-уровне, но `register` никогда не доходит — симтом:
-   `ChromeHeadless have not captured in 60000 ms` и переподключения с
-   экспоненциальным backoff. Поэтому клиент приложения установлен под именем
-   `socket.io-client-app` (npm alias), а импорты — `from 'socket.io-client-app'`.
+1. **Алиас `socket.io-client-app` эпохи Angular 9 больше не нужен (убран в
+  эпике Angular 9→22).** Тогда socket.io-сервер karma 5 (v2.1.1, EIO=3) отдавал
+   браузеру клиентский бандл `socket.io.js` из верхнего
+   `node_modules/socket.io-client`, и клиент приложения 4.5.4 (EIO=4) ломал
+   handshake karma. Сейчас karma 6.4 (socket.io 4.x, EIO=4) отдаёт свой клиент,
+   а верхний `socket.io-client` 4.8.4 совпадает по EIO — конфликта нет
+   (проверено: 49/49 тестов и смоук-протокол 22/22). Импорты — прямой
+   `from 'socket.io-client'`.
 2. **Не добавлять в karma-лаунчеры свой `--user-data-dir`.** ETag у
    `/socket.io/socket.io.js` — версия пакета socket.io (не содержимого бандла):
    при смене версии браузера с фиксированным профилем отдаётся устаревший бандл
@@ -155,8 +154,10 @@ NODE_OPTIONS=--openssl-legacy-provider npm run test:ci # headless, --watch=false
 
 ### Что не покрыто на клиенте
 
-- `e2e`/protractor — не восстанавливались (осознанно; ручная проверка — [16 §16.9](16-rooms-and-socketio.md)).
-- Цель `lint` ссылается на отсутствующий `e2e/tsconfig.json` — `ng lint` не запускается.
+- `e2e`/protractor — удалены из зависимостей в эпике Angular 9→22 (мёртвая
+  заготовка Angular 9; ручная проверка — [16 §16.9](16-rooms-and-socketio.md)).
+- Линт — скрипт `lint` = `eslint src` (`.eslintrc.json`); цель `lint` в
+  `angular.json` не используется (tslint-эпоха).
 - Компоненты (page-board и др.) — без spec'ов; логика доски частично проверяется
   серверными golden-тестами (role-aware статусы), клиентская — только через
   ручную проверку.
@@ -199,4 +200,4 @@ NODE_OPTIONS=--openssl-legacy-provider npm run test:ci # headless, --watch=false
   `InMemoryRoomStore` + ручными проверками.
 - **Rate limiting** (F1): при реализации — сразу тест на превышение лимита.
 - **CI**: гоняются серверные и клиентские тесты; при желании добавить job сборки
-  (`ng build --prod` + `tsc` сервера) как проверку билдопригодности.
+  (`ng build --configuration production` + `tsc` сервера) как проверку билдопригодности.

@@ -1,5 +1,10 @@
 import { ClipboardModule } from '@angular/cdk/clipboard';
-import { HTTP_INTERCEPTORS, HttpClientModule } from '@angular/common/http';
+import {
+    HTTP_INTERCEPTORS,
+    provideHttpClient,
+    withInterceptorsFromDi,
+    withXhr,
+} from '@angular/common/http';
 import { NgModule } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatBadgeModule } from '@angular/material/badge';
@@ -53,11 +58,10 @@ import { SpymasterHintInputComponent } from './components/page-board/game-flow-p
         LogItemComponent,
         PageNewGameComponent,
         PageRulesComponent,
-        SpymasterHintInputComponent
+        SpymasterHintInputComponent,
     ],
     imports: [
         BrowserModule,
-        HttpClientModule,
         AppRoutingModule,
         BrowserAnimationsModule,
         ClipboardModule,
@@ -76,16 +80,21 @@ import { SpymasterHintInputComponent } from './components/page-board/game-flow-p
         MatDialogModule,
         MatFormFieldModule,
         MatInputModule,
-        ReactiveFormsModule
+        ReactiveFormsModule,
     ],
     providers: [
-        { provide: HTTP_INTERCEPTORS, multi: true, useClass: HttpLoadingStatusInterceptor },
+        {
+            provide: HTTP_INTERCEPTORS,
+            multi: true,
+            useClass: HttpLoadingStatusInterceptor,
+        },
         DictionariesResolve,
         DictionariesService,
         RoomService,
         HttpLoadingStatusService,
-        AppRoutingNavigationService
+        AppRoutingNavigationService,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
     ],
-    bootstrap: [AppComponent]
+    bootstrap: [AppComponent],
 })
 export class AppModule {}

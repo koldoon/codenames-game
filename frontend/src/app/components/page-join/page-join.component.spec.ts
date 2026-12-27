@@ -1,3 +1,9 @@
+import { Clipboard } from '@angular/cdk/clipboard';
+import { Location } from '@angular/common';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { ActivatedRoute } from '@angular/router';
+import { AppRoutingNavigationService } from '../../app-routing-navigation.service';
+import { TestBed } from '@angular/core/testing';
 import { BehaviorSubject } from 'rxjs';
 import { PlayerType } from '../../../../../server/src/api/player_type';
 import { PageJoinComponent } from './page-join.component';
@@ -24,12 +30,18 @@ describe('PageJoinComponent', () => {
         clipboard = { copy: jasmine.createSpy('copy') };
         location = { back: jasmine.createSpy('back') };
 
-        component = new PageJoinComponent(
-            <any>navigation,
-            <any>{ paramMap: paramMap$ },
-            <any>snackBar,
-            <any>location,
-            <any>clipboard);
+        // inject()-зависимости резолвятся из контекста инъекции тестового
+        // модуля; шаблон не рендерится (уровень ручной/E2E проверки)
+        TestBed.configureTestingModule({
+            providers: [
+                { provide: AppRoutingNavigationService, useValue: navigation },
+                { provide: ActivatedRoute, useValue: { paramMap: paramMap$ } },
+                { provide: MatSnackBar, useValue: snackBar },
+                { provide: Location, useValue: location },
+                { provide: Clipboard, useValue: clipboard }
+            ]
+        });
+        component = TestBed.runInInjectionContext(() => new PageJoinComponent());
         return component;
     }
 

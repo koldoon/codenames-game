@@ -14,7 +14,11 @@ export class HttpLoadingStatusService {
     private state = 0;
 
     setStatus(value: boolean) {
-        value ? this.state++ : this.state--;
+        if (value) {
+            this.state++;
+        } else {
+            this.state--;
+        }
         this.state$.next(this.state);
     }
 }

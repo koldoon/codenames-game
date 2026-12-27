@@ -3,31 +3,44 @@
         <div class="mat-h3">Вести из Центра</div>
 
         <div class="messages-area">
-            <div class="muted" *ngIf="log.length == 0">
-                Центр сохраняет молчание.<br>
-                <small>Чтобы начать раскрывать агентов нужна шифровка из Центра.</small>
+            @if (log.length == 0) {
+            <div class="muted">
+                Центр сохраняет молчание.<br />
+                <small
+                    >Чтобы начать раскрывать агентов нужна шифровка из
+                    Центра.</small
+                >
             </div>
-
-            <div *ngFor="let turn of log" class="turn">
-                <app-log-item *ngFor="let item of turn, let i=index, trackBy: logItemText" [logItem]="item" [isHint]="i==0"></app-log-item>
+            } @for (turn of log; track turn) {
+            <div class="turn">
+                @for (item of turn; track logItemText(item); let i = $index)
+                {
+                <app-log-item [logItem]="item" [isHint]="i == 0"></app-log-item>
+                }
             </div>
+            }
         </div>
     </div>
 
-    <div class="spymaster-controls" *ngIf="playerType == SPYMASTER">
+    @if (playerType == SPYMASTER) {
+    <div class="spymaster-controls">
         <div class="mat-h3">Отправить шифровку</div>
-
-        <app-spymaster-hint-input class="hint-input"
+        <app-spymaster-hint-input
+            class="hint-input"
             [side]="nextHintSide"
             [messageControl]="messageControl"
-            (enter)="onSendClick()">
+            (enter)="onSendClick()"
+        >
         </app-spymaster-hint-input>
-
-        <button mat-raised-button type="submit"
+        <button
+            mat-raised-button
+            type="submit"
             (click)="onSendClick()"
             [class.send-button-blue]="nextHintSide == BLUE"
-            [class.send-button-red]="nextHintSide == RED">
+            [class.send-button-red]="nextHintSide == RED"
+        >
             Отправить
         </button>
     </div>
+    }
 </div>

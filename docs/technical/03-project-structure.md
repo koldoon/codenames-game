@@ -91,11 +91,11 @@ codenames-game/
 │       ├── game.test.ts        # ИНТЕГРАЦИОННЫЙ тест против живого сервера (TEST_URL)
 │       └── serialization.test.ts  # юнит-тест extract()
 │
-└── frontend/                 # КЛИЕНТ (npm-проект "codenames-game-frontend", Angular 9)
-    ├── package.json          # ng serve/build/test/lint/e2e (test/e2e — нерабочие заготовки)
+└── frontend/                 # КЛИЕНТ (npm-проект "codenames-game-frontend", Angular 22)
+    ├── package.json          # ng serve/build/test; lint = eslint src
     ├── angular.json          # build → ../dist/frontend, AOT, production-конфиг
     ├── tsconfig.json / tsconfig.app.json
-    ├── tslint.json           # tslint:recommended + angular-правила (deprecated)
+    ├── .eslintrc.json        # @angular-eslint 21 + @typescript-eslint 8 (eslintrc)
     ├── proxy.conf.json       # dev-proxy: /api/* и /socket.io/* → http://127.0.0.1:4000
     ├── browserslist
     └── src/
@@ -134,7 +134,7 @@ codenames-game/
 1. `server`: `prebuild` (rimraf `dist/server`, `dist/data`) → `tsc` → `copy-node-modules`
    (копирует `server/node_modules` → `dist/server/node_modules`) → `postbuild`:
    `cp -R ./data ./dist/` + `git rev-parse --short HEAD > ./dist/server/version`.
-2. `frontend`: `ng build --prod` → `dist/frontend` (индексируемый AOT-бандл,
+2. `frontend`: `ng build --configuration production` → `dist/frontend` (индексируемый AOT-бандл,
    `outputHashing: "all"`, fileReplacements environment → environment.prod).
 
 Итоговый `dist/` самодостаточен: `node dist/server/main.js` поднимает API **и** раздаёт

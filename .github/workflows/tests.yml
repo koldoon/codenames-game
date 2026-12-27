@@ -38,13 +38,13 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          # Angular 9 (webpack 4) на Node ≥17 требует legacy-провайдера OpenSSL
-          # (NODE_OPTIONS ниже); karma-chrome-launcher берёт Chrome из раннера.
+          # Angular 22 (esbuild-тулчейн) — обходы OpenSSL не нужны;
+          # karma-chrome-launcher берёт Chrome из раннера.
           # Версия паритетом с прод-рантаймом сервера (node:26-alpine).
           node-version: '26'
 
       # frontend/package-lock.json в репозитории намеренно не отслеживается —
       # ставим через npm install (см. docs/technical/13-testing.md)
       - run: npm install --no-audit --no-fund
-      - run: NODE_OPTIONS=--openssl-legacy-provider npx ng lint
-      - run: NODE_OPTIONS=--openssl-legacy-provider npm run test:ci
+      - run: npm run lint
+      - run: npm run test:ci

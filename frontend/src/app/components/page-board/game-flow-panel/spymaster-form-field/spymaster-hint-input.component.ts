@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, ViewEncapsulation } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { UntypedFormControl } from '@angular/forms';
 import { Side } from '../../../../../../../server/src/model/agent_side';
 import { PlayerSide } from '../../../../../../../server/src/model/player_side';
 
@@ -8,14 +8,15 @@ import { PlayerSide } from '../../../../../../../server/src/model/player_side';
     templateUrl: './spymaster-hint-input.component.html',
     styleUrls: ['./spymaster-hint-input.component.scss'],
     encapsulation: ViewEncapsulation.None,
-    changeDetection: ChangeDetectionStrategy.OnPush
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    standalone: false
 })
 export class SpymasterHintInputComponent {
     RED = Side.RED;
     BLUE = Side.BLUE;
 
     @Input() side: PlayerSide;
-    @Input() messageControl: FormControl;
+    @Input() messageControl: UntypedFormControl;
 
     @Output() enter = new EventEmitter();
 }

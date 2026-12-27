@@ -27,9 +27,9 @@ HEAD `441e350` (2020-06-12) + незакоммиченные изменения 
 | Frontend-сервисы | `room.service`, `dictionaries.service/resolve`, loading status | полная | 05 §5.3, [16-rooms-and-socketio.md](16-rooms-and-socketio.md) |
 | Frontend-компоненты | все 12 компонентов (включая вложенные) | полная | 05 §5.4, modules/frontend-components.md |
 | Стили/тема | `styles.scss`, SCSS компонентов (цветовая схема карточек) | достаточная (полный разбор всей вёрстки не делался) | 05 §5.8 |
-| Конфигурация сборки | `angular.json`, `tsconfig*`, `proxy.conf`, `browserslist`, `tslint` | полная | 03, 11, 12 |
+| Конфигурация сборки | `angular.json`, `tsconfig*`, `proxy.conf`, `browserslist`, `.eslintrc.json` | полная | 03, 11, 12 |
 | Docker/infra | `dockerfile`, `dockerfile.staged`, `docker-compose.yaml`, `.dockerignore`, скрипты package.json | полная + проверка сломанных путей по истории git | 11 §11.3–11.4 |
-| Тесты | серверный контур jest 29 + ts-jest (юнит + golden-протокол, 46 тестов); клиентский контур karma 5 + jasmine (RoomService + компоненты, 49 тестов); линтеры: eslint (server) + tslint (frontend) — чистые | полная | 13 |
+| Тесты | серверный контур jest 29 + ts-jest (юнит + golden-протокол, 46 тестов); клиентский контур karma 6.4 + jasmine 3.5 (RoomService + компоненты, 49 тестов); линтеры: eslint (server + frontend, @angular-eslint 21) — чистые | полная | 13 |
 | Git-история | ~60 коммитов, ветки (mongodb-support, dependabot) | обзорная (не построчный анализ каждой ветки) | 01 §1.2 |
 
 ## 2. Неисследованные / поверхностно исследованные области
@@ -50,8 +50,8 @@ HEAD `441e350` (2020-06-12) + незакоммиченные изменения 
    используется; содержимое не анализировалось детально.
 5. **Поведение helmet 3.x CSP × Google Fonts** — не проверялось в браузере; помечено
    как «требует проверки» в 10 §10.3.
-6. **Сборка Angular на современных Node** — проверена 2026-12-25: `ng build --prod` на
-   Node 24 успешен с `NODE_OPTIONS=--openssl-legacy-provider` (см. 11 §11.3).
+6. **Сборка Angular на современных Node** — проверена 2026-12-28 (эпик Angular 9→22):
+   `ng build --configuration production` на Node 26 без обходов (см. 11 §11.3).
 7. **`ng lint` / `ng test` / `ng e2e`** — фактический запуск не выполнялся; сломанность
    выведена из отсутствия конфигов (высокая степень уверенности, но не 100%).
 
@@ -84,7 +84,7 @@ HEAD `441e350` (2020-06-12) + незакоммиченные изменения 
 - 🔴 `docker-compose.yaml` и `npm run docker` сломаны в текущем виде (B2, B3).
 - 🟠 WS `JSON.parse` без try/catch; `uncaughtException` не завершает процесс (C1, C2).
 - 🟠 Дублирование логики сторон (сервер/клиент), три места маппинга доски (D2, D3).
-- 🟠 Angular 9 / Node 12 / tslint / express 4 — устаревший стек (E1–E4).
+- 🟠 express 4 — устаревший стек (E4); Angular/Node/tslint обновлены (E1–E3 закрыты).
 - 🟠 Нет rate limiting; неограниченный рост `events` (F1, F2).
 
 ## 5. Рекомендации по дальнейшему изучению/развитию
@@ -93,7 +93,7 @@ HEAD `441e350` (2020-06-12) + незакоммиченные изменения 
 
 1. ~~**Починить тесты**~~ — **сделано** (ветка `tests`): сервер — jest 29 + ts-jest,
    юнит-тесты `GameModel`/`RoomsService`/`InMemoryRoomStore`, golden-протокол
-   socket.io; клиент — karma 5 + jasmine (spec `RoomService`, 28 тестов); CI
+   socket.io; клиент — karma + jasmine (сейчас 6.4/3.5, spec'ы RoomService и компонентов — 49 тестов); CI
    (оба job'а) — см. [13-testing.md](13-testing.md).
    Дальше — spec'и компонентов по мере необходимости (§13.5).
 2. **Починить Docker-путь**: либо починить `docker-compose.yaml` (context: dist +
@@ -107,8 +107,8 @@ HEAD `441e350` (2020-06-12) + незакоммиченные изменения 
 6. **Robustness**: завершение процесса при `uncaughtException` + внешний супервизор (C2).
    (Старый C1 — try/catch вокруг `JSON.parse` — ушёл вместе с express-ws: socket.io
    парсит фреймы сам.)
-7. **Миграция Angular 9 → актуальная версия** (большой объём; ветки dependabot
-   показывают, что попытки обновления были, но заброшены).
+7. ~~**Миграция Angular 9 → актуальная версия**~~ — **сделано** (эпик
+   Angular 9→22, 2026-12-28): Angular ^22.3.4, Material 22 (MDC), TS 6.0.3.
 8. **Rate limiting и лимиты** на создание игр/длину шифровок (F1, F2).
 9. **Восстановить исходники прод-сборки `39cc483` из контейнера** (скомпилированные
    `.js`/`.d.ts` + ветка `origin/mongodb-support` как база) — сам коммит утерян с GitHub,

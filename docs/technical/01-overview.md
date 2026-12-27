@@ -88,16 +88,16 @@ git-коммит в `dist/server/version`.
 
 | Технология | Версия | Роль |
 |---|---|---|
-| Angular | ~9.1.3 (core, router, forms, platform-browser) | SPA-фреймворк |
-| Angular Material + CDK | ^9.2.1 | UI-кит (карты, тулбар, snack-bar, dialog, grid-list) |
-| TypeScript | ~3.8.3 | язык (отличается от серверного!) |
+| Angular | ^22.3.4 (core, router, forms, platform-browser) | SPA-фреймворк |
+| Angular Material + CDK | ^22.3.5 | UI-кит (MDC-компоненты: button, card, toolbar, snack-bar, dialog, form-field, grid-list) |
+| TypeScript | ~6.0.3 | язык (отличается от серверного!) |
 | rxjs | ~6.5.5 | `BehaviorSubject`, debounce/distinct для индикатора соединения |
-| socket.io-client-app (алиас `socket.io-client`) | 4.5.4 (pin!) | realtime-клиент; 4.6+ не собирается на TypeScript 3.8 (типы с variadic tuple types). Алиас обязателен: верхнее имя `socket.io-client` в node_modules отдано клиентскому бандлу karma (см. [12-development-guide](12-development-guide.md)) |
-| zone.js | ~0.10.3 | зоны Angular |
-| tslint / codelyzer | ~6.1.2 / ^5.2.2 | линт (deprecated-инструмент для Angular 9) |
-| Jasmine/Karma/Protractor | в devDependencies | модульные тесты работают (karma.conf.js, цели `test`/`test:ci` — ветка `tests`); protractor/e2e — нерабочая заготовка (осознанно не восстановлен) |
+| socket.io-client | ^4.8.1 (установлен 4.8.4) | realtime-клиент; согласован с серверным `socket.io` ^4.8.1 (протокол v4) |
+| zone.js | ~0.15.1 | зоны Angular |
+| ESLint / @angular-eslint | 8.57.1 / ^21.4.0 (+ @typescript-eslint ^8.77) | линт (`.eslintrc.json`); @angular-eslint 22.x требует eslint 9 (flat config) — миграция отложена (см. [14-technical-debt](14-technical-debt.md)) |
+| Jasmine/Karma | jasmine-core ~3.5 / karma ~6.4 | модульные тесты (karma.conf.js, цели `test`/`test:ci`) |
 
-Сборка: `ng build --prod` (AOT) → `dist/frontend` (см. `outputPath` в `frontend/angular.json`).
+Сборка: `ng build --configuration production` (AOT) → `dist/frontend` (см. `outputPath` в `frontend/angular.json`).
 
 ### Инфраструктура
 
@@ -138,7 +138,7 @@ export const config = {
 | `NO_CONSOLE_COLORS` | `0` (цвета включены) | `1` — отключить ANSI-цвета логгера |
 
 Фронтенд не читает env-переменные; единственный флаг — `environment.production`
-(`frontend/src/environments/`, подменяется при `ng build --prod`). URL API всегда относительные
+(`frontend/src/environments/`, подменяется при `ng build --configuration production`). URL API всегда относительные
 (`/api/...`), WebSocket строится из `window.location` (`frontend/src/app/core/get-web-socket-url.ts`).
 
 ## 1.6. Внешние сервисы и интеграции

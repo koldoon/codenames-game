@@ -1,117 +1,192 @@
 <mat-toolbar>
-    <button mat-button color="primary" (click)="onCopyGameLinkClick()">Ссылка на игру</button>
-    <button mat-button color="accent" (click)="onNewGameClick()">Создать игру</button>
+    <button mat-button color="primary" (click)="onCopyGameLinkClick()">
+        Ссылка на игру
+    </button>
+    <button mat-button color="accent" (click)="onNewGameClick()">
+        Создать игру
+    </button>
 
     <div class="delimiter"></div>
 
     <div class="stat">
-        <div class="games-played" *ngIf="game.gameInRoom > 1">{{game.gameInRoom - 1}} сыграно</div>
-        <div class="players-online" *ngIf="playersCount > 1">{{playersCount}} он-лайн</div>
-        <div class="wait-for-players" *ngIf="playersCount <= 1"> Ждем подключения игроков...</div>
+        @if (game.gameInRoom > 1) {
+        <div class="games-played">{{ game.gameInRoom - 1 }} сыграно</div>
+        } @if (playersCount > 1) {
+        <div class="players-online">{{ playersCount }} он-лайн</div>
+        } @if (playersCount <= 1) {
+        <div class="wait-for-players">Ждем подключения игроков...</div>
+        }
     </div>
 
     <div><!-- spacer --></div>
 
     <!-- Кнопка панели «Вести из Центра»: на широких экранах панель инлайн,
-         кнопка скрыта (CSS); на узких — открывает выдвижной drawer.
-         Бейдж — непрочитанные сообщения, как в мессенджерах -->
-    <button class="log-toggle" mat-icon-button (click)="toggleLog()" aria-label="Вести из Центра">
-        <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+  кнопка скрыта (CSS); на узких — открывает выдвижной drawer.
+  Бейдж — непрочитанные сообщения, как в мессенджерах -->
+    <button
+        class="log-toggle"
+        mat-icon-button
+        (click)="toggleLog()"
+        aria-label="Вести из Центра"
+    >
+        <svg
+            class="px-icon"
+            viewBox="0 0 16 16"
+            shape-rendering="crispEdges"
+            aria-hidden="true"
+        >
             <g fill="#c9c6d9">
-                <rect x="2" y="2" width="12" height="8"/>
-                <rect x="4" y="10" width="2" height="2"/>
-                <rect x="2" y="12" width="2" height="2"/>
+                <rect x="2" y="2" width="12" height="8" />
+                <rect x="4" y="10" width="2" height="2" />
+                <rect x="2" y="12" width="2" height="2" />
             </g>
             <g fill="#262b45">
-                <rect x="4" y="5" width="2" height="2"/>
-                <rect x="7" y="5" width="2" height="2"/>
-                <rect x="10" y="5" width="2" height="2"/>
+                <rect x="4" y="5" width="2" height="2" />
+                <rect x="7" y="5" width="2" height="2" />
+                <rect x="10" y="5" width="2" height="2" />
             </g>
         </svg>
-        <span class="unread-badge" *ngIf="unreadCount > 0">{{unreadCount > 9 ? '9+' : unreadCount}}</span>
+        @if (unreadCount > 0) {
+        <span class="unread-badge">{{
+            unreadCount > 9 ? "9+" : unreadCount
+        }}</span>
+        }
     </button>
 
-    <button class="refresh" mat-icon-button (click)="onHelpClick()" aria-label="Правила игры">
-        <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+    <button
+        class="refresh"
+        mat-icon-button
+        (click)="onHelpClick()"
+        aria-label="Правила игры"
+    >
+        <svg
+            class="px-icon"
+            viewBox="0 0 16 16"
+            shape-rendering="crispEdges"
+            aria-hidden="true"
+        >
             <g fill="#e8e6f0">
-                <rect x="5" y="1" width="2" height="2"/><rect x="7" y="1" width="2" height="2"/><rect x="9" y="1" width="2" height="2"/>
-                <rect x="3" y="3" width="2" height="2"/><rect x="11" y="3" width="2" height="2"/>
-                <rect x="11" y="5" width="2" height="2"/>
-                <rect x="7" y="7" width="2" height="2"/><rect x="9" y="7" width="2" height="2"/>
-                <rect x="7" y="9" width="2" height="2"/>
-                <rect x="7" y="13" width="2" height="2"/>
+                <rect x="5" y="1" width="2" height="2" />
+                <rect x="7" y="1" width="2" height="2" />
+                <rect x="9" y="1" width="2" height="2" />
+                <rect x="3" y="3" width="2" height="2" />
+                <rect x="11" y="3" width="2" height="2" />
+                <rect x="11" y="5" width="2" height="2" />
+                <rect x="7" y="7" width="2" height="2" />
+                <rect x="9" y="7" width="2" height="2" />
+                <rect x="7" y="9" width="2" height="2" />
+                <rect x="7" y="13" width="2" height="2" />
             </g>
         </svg>
     </button>
 
     <div class="score score-blues">
-        <span class="mat-h1"><strong>{{game.blueLeft}}</strong></span>
+        <span class="mat-h1"
+            ><strong>{{ game.blueLeft }}</strong></span
+        >
     </div>
 
     <div class="score score-reds">
-        <span class="mat-h1"><strong>{{game.redLeft}}</strong></span>
+        <span class="mat-h1"
+            ><strong>{{ game.redLeft }}</strong></span
+        >
     </div>
 </mat-toolbar>
 
 <div class="progress">
-    <mat-progress-bar mode="indeterminate" *ngIf="httpLoadingStatusService.isLoading|async"></mat-progress-bar>
+    @if (httpLoadingStatusService.isLoading|async) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+    }
 </div>
 
 <div class="grid-container" #container>
-    <mat-grid-list class="grid-list" cols="5" rowHeight="2:0.9" gutterSize="0.5rem">
-        <mat-grid-tile *ngFor="let agent of game.board, let i = index, trackBy: agentId">
+    <mat-grid-list
+        class="grid-list"
+        cols="5"
+        rowHeight="2:0.9"
+        gutterSize="0.5rem"
+    >
+        @for (agent of game.board; track agentId(i, agent); let i = $index) {
+        <mat-grid-tile>
             <div class="agent-wrapper">
                 <app-agent-card
                     [name]="agent.name"
                     [side]="agent.side"
                     [uncovered]="agent.uncovered"
-                    [uncoveringInProgress]="httpLoadingStatusService.isLoading|async"
+                    [uncoveringInProgress]="
+                        httpLoadingStatusService.isLoading | async
+                    "
                     [fontSize]="cardFontSize"
-                    (click)="onUncoverClick(i)">
+                    (click)="onUncoverClick(i)"
+                >
                 </app-agent-card>
             </div>
         </mat-grid-tile>
+        }
     </mat-grid-list>
 </div>
 
 <!-- На широких экранах wrapper прозрачен для layout (display: contents),
-     панель лежит в своей grid-строке как раньше; на узких — выдвижной drawer -->
+панель лежит в своей grid-строке как раньше; на узких — выдвижной drawer -->
 <div class="flow-drawer" [class.open]="logOpen">
-    <app-game-flow-panel
-        [game]="game"
-        [playerType]="playerType">
+    <app-game-flow-panel [game]="game" [playerType]="playerType">
     </app-game-flow-panel>
-    <button class="drawer-close" mat-icon-button (click)="closeLog()" aria-label="Закрыть панель">
-        <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+    <button
+        class="drawer-close"
+        mat-icon-button
+        (click)="closeLog()"
+        aria-label="Закрыть панель"
+    >
+        <svg
+            class="px-icon"
+            viewBox="0 0 16 16"
+            shape-rendering="crispEdges"
+            aria-hidden="true"
+        >
             <g fill="#e8e6f0">
-                <rect x="3" y="3" width="2" height="2"/><rect x="11" y="3" width="2" height="2"/>
-                <rect x="5" y="5" width="2" height="2"/><rect x="9" y="5" width="2" height="2"/>
-                <rect x="7" y="7" width="2" height="2"/>
-                <rect x="5" y="9" width="2" height="2"/><rect x="9" y="9" width="2" height="2"/>
-                <rect x="3" y="11" width="2" height="2"/><rect x="11" y="11" width="2" height="2"/>
+                <rect x="3" y="3" width="2" height="2" />
+                <rect x="11" y="3" width="2" height="2" />
+                <rect x="5" y="5" width="2" height="2" />
+                <rect x="9" y="5" width="2" height="2" />
+                <rect x="7" y="7" width="2" height="2" />
+                <rect x="5" y="9" width="2" height="2" />
+                <rect x="9" y="9" width="2" height="2" />
+                <rect x="3" y="11" width="2" height="2" />
+                <rect x="11" y="11" width="2" height="2" />
             </g>
         </svg>
     </button>
 </div>
-<div class="drawer-backdrop" *ngIf="logOpen" (click)="closeLog()"></div>
+@if (logOpen) {
+<div class="drawer-backdrop" (click)="closeLog()"></div>
+}
 
 <!-- Подсказка для портретной ориентации телефона: игра рассчитана на горизонтальный экран -->
-<div class="rotate-hint" *ngIf="!rotateDismissed">
-    <svg class="rotate-phone" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">
+@if (!rotateDismissed) {
+<div class="rotate-hint">
+    <svg
+        class="rotate-phone"
+        viewBox="0 0 32 32"
+        shape-rendering="crispEdges"
+        aria-hidden="true"
+    >
         <g fill="#e8e6f0">
-            <rect x="11" y="6" width="10" height="18"/>
+            <rect x="11" y="6" width="10" height="18" />
         </g>
         <g fill="#14121f">
-            <rect x="12" y="8" width="8" height="13"/>
+            <rect x="12" y="8" width="8" height="13" />
         </g>
-        <rect x="14" y="22" width="4" height="1" fill="#e8e6f0"/>
+        <rect x="14" y="22" width="4" height="1" fill="#e8e6f0" />
         <g fill="#ffd479">
-            <rect x="4" y="12" width="2" height="6"/>
-            <rect x="6" y="18" width="2" height="2"/>
-            <rect x="26" y="12" width="2" height="6"/>
-            <rect x="24" y="18" width="2" height="2"/>
+            <rect x="4" y="12" width="2" height="6" />
+            <rect x="6" y="18" width="2" height="2" />
+            <rect x="26" y="12" width="2" height="6" />
+            <rect x="24" y="18" width="2" height="2" />
         </g>
     </svg>
-    <p class="rotate-text">Поверни телефон горизонтально,<br>чтобы играть</p>
-    <button mat-button (click)="rotateDismissed = true">Всё равно играть</button>
+    <p class="rotate-text">Поверни телефон горизонтально,<br />чтобы играть</p>
+    <button mat-button (click)="rotateDismissed = true">
+        Всё равно играть
+    </button>
 </div>
+}

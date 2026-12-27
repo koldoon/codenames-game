@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, inject } from '@angular/core';
+import { UntypedFormControl } from '@angular/forms';
 import { GameStatus } from '../../../../../../server/src/api/game_status';
 import { PlayerType } from '../../../../../../server/src/api/player_type';
 import { Side } from '../../../../../../server/src/model/agent_side';
@@ -17,18 +17,17 @@ export interface LogItem {
     selector: 'app-game-flow-panel',
     templateUrl: './game-flow-panel.component.html',
     styleUrls: ['./game-flow-panel.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    standalone: false
 })
 export class GameFlowPanelComponent {
-    constructor(
-        private roomService: RoomService,
-        private cd: ChangeDetectorRef) {
-    }
+    private roomService = inject(RoomService);
+    private cd = inject(ChangeDetectorRef);
 
     game: GameStatus;
     log: LogItem[][] = [];
     nextHintSide: PlayerSide = Side.RED;
-    messageControl = new FormControl('');
+    messageControl = new UntypedFormControl('');
 
     RED = Side.RED;
     BLUE = Side.BLUE;

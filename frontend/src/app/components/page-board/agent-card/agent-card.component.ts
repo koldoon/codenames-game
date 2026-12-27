@@ -5,7 +5,8 @@ import { Side } from '../../../../../../server/src/model/agent_side';
     selector: 'app-agent-card',
     templateUrl: './agent-card.component.html',
     styleUrls: ['./agent-card.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    standalone: false
 })
 export class AgentCardComponent {
     /**

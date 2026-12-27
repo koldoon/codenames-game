@@ -1,5 +1,5 @@
 import { Clipboard } from '@angular/cdk/clipboard';
-import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute } from '@angular/router';
@@ -18,18 +18,20 @@ import { NewGameConfirmPopupComponent } from './new-game-confirm-popup/new-game-
     selector: 'app-page-board',
     templateUrl: './page-board.component.html',
     styleUrls: ['./page-board.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    standalone: false
 })
 export class PageBoardComponent implements OnInit, OnDestroy, AfterViewInit {
-    constructor(
-        public httpLoadingStatusService: HttpLoadingStatusService,
-        public roomService: RoomService,
-        private navigation: AppRoutingNavigationService,
-        private activatedRoute: ActivatedRoute,
-        private cd: ChangeDetectorRef,
-        private snackBar: MatSnackBar,
-        private clipboard: Clipboard,
-        private dialog: MatDialog) {
+    httpLoadingStatusService = inject(HttpLoadingStatusService);
+    roomService = inject(RoomService);
+    private navigation = inject(AppRoutingNavigationService);
+    private activatedRoute = inject(ActivatedRoute);
+    private cd = inject(ChangeDetectorRef);
+    private snackBar = inject(MatSnackBar);
+    private clipboard = inject(Clipboard);
+    private dialog = inject(MatDialog);
+
+    constructor() {
         bindClass(this);
     }
 
@@ -58,7 +60,11 @@ export class PageBoardComponent implements OnInit, OnDestroy, AfterViewInit {
     private knownLogLength = 0;
 
     toggleLog() {
-        this.logOpen ? this.closeLog() : this.openLog();
+        if (this.logOpen) {
+            this.closeLog();
+        } else {
+            this.openLog();
+        }
     }
 
     openLog() {

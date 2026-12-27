@@ -1,16 +1,16 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 
 @Component({
     selector: 'app-page-error',
     templateUrl: './page-error.component.html',
     styleUrls: ['./page-error.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    standalone: false
 })
 export class PageErrorComponent implements OnInit {
-    constructor(
-        private activatedRoute: ActivatedRoute,
-        private cd: ChangeDetectorRef) {}
+    private activatedRoute = inject(ActivatedRoute);
+    private cd = inject(ChangeDetectorRef);
 
     code = 0;
     codeToMessage = {

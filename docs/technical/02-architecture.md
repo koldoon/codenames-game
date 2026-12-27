@@ -6,7 +6,7 @@
 
 ```mermaid
 flowchart LR
-    subgraph Browser["Браузер (Angular 9 SPA)"]
+    subgraph Browser["Браузер (Angular 22 SPA)"]
         UI["Компоненты страниц<br/>(board / join / new-game / ...)"]
         RS["RoomService (singleton)<br/>+ socket.io-client"]
         DS["DictionariesService"]

@@ -1,5 +1,6 @@
-import { fakeAsync, tick } from '@angular/core/testing';
-import { Socket } from 'socket.io-client-app';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { Socket } from 'socket.io-client';
 import { ackFail, ackOk } from '../../../../server/src/api/io/ack';
 import {
     GameEventPush,
@@ -12,6 +13,7 @@ import { ErrorCode } from '../../../../server/src/api/api_error';
 import { PlayerType } from '../../../../server/src/api/player_type';
 import { Side } from '../../../../server/src/model/agent_side';
 import { GameEventKind } from '../../../../server/src/model/game_log_item';
+import { AppRoutingNavigationService } from '../app-routing-navigation.service';
 import { RoomService } from './room.service';
 
 /**
@@ -112,7 +114,15 @@ describe('RoomService', () => {
         navigation = { toError: jasmine.createSpy('toError') };
         snackBar = { open: jasmine.createSpy('open'), dismiss: jasmine.createSpy('dismiss') };
 
-        service = new TestableRoomService(<any>navigation, <any>snackBar);
+        // inject()-зависимости RoomService резолвятся из контекста
+        // инъекции тестового модуля
+        TestBed.configureTestingModule({
+            providers: [
+                { provide: AppRoutingNavigationService, useValue: navigation },
+                { provide: MatSnackBar, useValue: snackBar }
+            ]
+        });
+        service = TestBed.runInInjectionContext(() => new TestableRoomService());
     });
 
     afterEach(() => {
@@ -313,7 +323,7 @@ describe('RoomService', () => {
         });
 
         it('game:event без активной игры — игнорируется, без падения', () => {
-            const fresh = new TestableRoomService(<any>navigation, <any>snackBar);
+            const fresh = TestBed.runInInjectionContext(() => new TestableRoomService());
 
             expect(() => fake.push(IoEvent.GameEvent, <GameEventPush>{
                 event: { kind: GameEventKind.AgentUncovered, index: 0, side: Side.RED },

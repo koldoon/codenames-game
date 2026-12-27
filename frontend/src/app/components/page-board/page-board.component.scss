@@ -26,7 +26,11 @@ mat-toolbar {
     grid-template-columns: repeat(4, auto) 1fr repeat(4, auto);
     grid-column-gap: 0.5rem;
     // ячейки по центру: у кнопок (Press Start 2P) и статистики (Play) разные
-    // метрики, при stretch текст «плавал» по высоте — baseline не совпадал
+    // метрики, при stretch текст «плавал» по высоте — baseline не совпадал;
+    // точная доводка базлайнов кнопки и статистики — относительным смещением
+    // .stat под каждый брейкпоинт (см. ниже), т.к. grid align-items: baseline
+    // прижимает общий базлайн к верху stretch-строки (проверено — сломало
+    // вертикальное центрирование тулбара)
     align-items: center;
     border-bottom: #14121f 4px solid;
     height: 56px; // always condensed
@@ -37,7 +41,7 @@ mat-toolbar {
     color: #e8e6f0;
 
     // Кнопки тулбара на тёмном фоне: обычный текст светлый, CTA — золотой акцент
-    .mat-button {
+    .mat-mdc-button {
         color: #c9c6d9;
 
         &.mat-accent {
@@ -65,6 +69,13 @@ mat-toolbar {
         display: flex;
         font-size: 15px;
         font-family: 'Play', sans-serif;
+        // Точная доводка базлайна (замер по пикселям, 2x): в центрированной
+        // ячейке базлайн Play 15px лежит на 1.5px ниже базлайна Press Start
+        // 2P 10px в кнопках тулбара; grid align-items: baseline не подошёл
+        // (прижимает общий базлайн к верху stretch-строки). Остаточные
+        // ±0.5px — квантование растеризации (меньше device-px не достижимо)
+        position: relative;
+        top: -1.5px;
 
         div {
             margin-left: 1rem;
@@ -245,7 +256,7 @@ mat-toolbar {
         height: 48px;
         grid-column-gap: 0.3rem;
 
-        .mat-button {
+        .mat-mdc-button {
             font-size: 8px;
             padding: 0 0.45rem;
             min-width: unset;
@@ -257,6 +268,9 @@ mat-toolbar {
 
         .stat {
             font-size: 12px;
+            // мобильный брейкпоинт: Play 12px vs Press Start 2P 8px —
+            // замеренный сдвиг базлайна 1px
+            top: -1px;
 
             div {
                 margin-left: 0.5rem;

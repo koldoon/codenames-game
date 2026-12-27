@@ -1,7 +1,7 @@
 # 05. Клиентская часть (frontend)
 
-Корень: `frontend/`. Angular **9.1.3** + Angular Material **9.2.1** + SCSS. Сборка —
-`ng build --prod` (AOT) в `dist/frontend`. Отличительная особенность: **11 файлов импортируют
+Корень: `frontend/`. Angular **22.3.4** + Angular Material **22.3.5** (MDC) + SCSS. Сборка —
+`ng build --configuration production` (AOT) в `dist/frontend`. Отличительная особенность: **11 файлов импортируют
 типы и enum'ы напрямую из `server/src/**`** по относительным путям (например,
 `'../../../../../../server/src/model/agent_side'`) — контракты API не дублируются, но сборка
 фронтенда невозможна без исходников сервера в репозитории.
@@ -32,7 +32,7 @@
 | `room/:roomId` | redirect → `room/:roomId/join` | `pathMatch: 'full'` |
 | `room/:roomId/join` | `PageJoinComponent` | выбор роли / копирование ссылки |
 | `room/:roomId/player/:playerType/board` | `PageBoardComponent` | `playerType` — число (`0`/`1`) из URL |
-| `game`, `game/:gameId`, `game/:gameId/join`, `game/:gameId/player/:playerType/board` | redirect → `error/404` | старые ссылки эпохи «цепочки игр» устарели (решение #1 [спеки 16](16-rooms-and-socketio.md)); явные маршруты вместо `game/**` — Angular 9 не матчит wildcard внутри префиксного пути |
+| `game`, `game/:gameId`, `game/:gameId/join`, `game/:gameId/player/:playerType/board` | redirect → `error/404` | старые ссылки эпохи «цепочки игр» устарели (решение #1 [спеки 16](16-rooms-and-socketio.md)); явные маршруты вместо `game/**` — историческая причина: Angular 9 не матчил wildcard внутри префиксного пути (сохранено как есть) |
 | `error/:code` | `PageErrorComponent` | 404/500-страницы |
 | `**` | redirect → `start` | |
 
@@ -66,12 +66,10 @@ playersCount = new BehaviorSubject(0);
 
 **Socket:** единственный `io({transports: ['websocket', 'polling'], reconnectionDelay: 2000})`
 на приложение (singleton root-инъектора). Heartbeat и реконнект — встроенные в socket.io
-(самодельные `retryWhen`/ping-циклы больше не нужны). Версия `socket.io-client` зажата
-точно на `4.5.4` — последняя с d.ts, парсящимся TypeScript 3.8 Angular 9 (начиная с 4.6
-типы используют variadic tuple types — TS ≥ 4.0). Пакет установлен под алиасом
-`socket.io-client-app` (импорты идут через него): верхнее имя `socket.io-client`
-в node_modules зарезервировано за клиентским бандлом karma — см.
-[12-development-guide §12.5](12-development-guide.md).
+(самодельные `retryWhen`/ping-циклы больше не нужны). Версия `socket.io-client` —
+`^4.8.1` (установлен 4.8.4), согласована с серверным `socket.io` ^4.8.1; протокол v4
+совместим клиент↔сервер. Импорт — прямой `socket.io-client` (алиас эпохи Angular 9
+`socket.io-client-app` убран вместе с пином 4.5.4).
 
 **Реакции в конструкторе:**
 
@@ -318,9 +316,14 @@ Mat-dialog без логики: «Ой, нет» (close без значения)
 - Палитра команд: красный #e05656, синий #5b9bd5, нейтральный #ffe0b2, убийца #2d2828,
   скрытая карточка — пергамент #e8dcc0. Золотой акцент «Центра» #ffd479 (заголовки панели
   хода, ссылки, счётчик «сыграно»).
-- База — Angular Material 9 (indigo/pink/red палитры темы); пиксельный стиль наложен
-  глобальными оверрайдами в `styles.scss` (`.mat-card`, `.mat-*-button`, `mat-toolbar`,
-  snackbar, dialog, progress-bar, form-field) + компонентные SCSS.
+- База — Angular Material 22 (MDC-компоненты; тема — M2-схема `mat.m2-define-*`,
+  indigo/pink/red палитры); пиксельный стиль наложен глобальными оверрайдами
+  в `styles.scss`. С Material 17 legacy-\* компоненты удалены, DOM — MDC
+  (`.mat-mdc-*`): оверрайд-хуки подняты префиксом `body` (иначе runtime-стили
+  MDC, инъектируемые позже глобального CSS, выигрывают при равной
+  специфичности); цвета поля шифровки — через MDC-токены
+  `--mat-form-field-filled-*` на хсте `.hint-input`
+  (компонентные SCSS + токены).
 - Персонажи карточек: `src/assets/characters/*.png` (5 файлов: рубашка + 4 стороны),
   финальные — AI-генерация Qwen-Image-2.1 (mflux), 256×256 с прозрачностью;
   спецификация и промпты — `frontend/ASSETS-SPEC.md`, пайплайн генерации —

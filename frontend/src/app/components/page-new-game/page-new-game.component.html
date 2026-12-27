@@ -4,24 +4,28 @@
     <mat-card-subtitle>Начало новой игры</mat-card-subtitle>
 
     <mat-card-content>
-        <p>
-            Выберите набор слов:
-        </p>
+        <p>Выберите набор слов:</p>
 
-        <div class="dictionary" *ngFor="let dict of dictionaries, let i = index">
-            <button mat-raised-button
+        @for (dict of dictionaries; track dict; let i = $index) {
+        <div class="dictionary">
+            <button
+                mat-raised-button
                 [color]="dict.warning ? 'warn' : 'primary'"
-                (click)="onDictionarySelect(i)">
-
-                {{dict.name}}
+                (click)="onDictionarySelect(i)"
+            >
+                {{ dict.name }}
             </button>
             <p>
-                {{dict.description}}
+                {{ dict.description }}
             </p>
             <p>
-                <span class="b">Пример слов: </span><span class="words-example">{{dict.words_example.join(', ')}}</span>
+                <span class="b">Пример слов: </span
+                ><span class="words-example">{{
+                    dict.words_example.join(", ")
+                }}</span>
             </p>
         </div>
+        }
     </mat-card-content>
 
     <mat-card-actions align="end">

@@ -6,7 +6,8 @@ import { LogItem } from '../game-flow-panel.component';
     selector: 'app-log-item',
     templateUrl: './log-item.component.html',
     styleUrls: ['./log-item.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    standalone: false
 })
 export class LogItemComponent {
     RED = Side.RED;
