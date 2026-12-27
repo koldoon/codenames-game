@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { MatLegacySnackBar as MatSnackBar } from '@angular/material/legacy-snack-bar';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { debounceTime, distinct, tap } from 'rxjs/operators';
 // socket.io-client закреплён точно на 4.5.4 (снять pin — после Angular-эпика,

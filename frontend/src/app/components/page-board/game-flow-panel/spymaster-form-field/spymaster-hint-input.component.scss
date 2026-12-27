@@ -1,57 +1,57 @@
-// Цвета поля: светлая тема Material даёт .mat-form-field тёмный текст
+// Цвета поля: светлая тема Material даёт .mat-mdc-form-field тёмный текст
 // (почти чёрный) — на тёмной панели нечитаем. Здесь всё переведено
 // на светлую палитру; компоненты-обёртки не используются (ViewEncapsulation.None),
 // селекторы scope'ятся классом .hint-input.
+//
+// MDC (Material 17+): лейбл — .mat-mdc-floating-label, ввод — .mat-mdc-input-element,
+// линия/фокус-полоса рисуются mdc-line-ripple псевдоэлементами (::before — статичная
+// линия через border-bottom, ::after — активная полоса, включается классом
+// .mdc-line-ripple--active). Legacy-пары underline/ripple — это один MDC-элемент.
 .hint-input {
     display: block;
     width: 100%;
 
-    .mat-form-field-label {
+    .mat-mdc-floating-label {
         font-family: 'Play', sans-serif;
         font-size: 15px;
         color: #9aa0b4;              // неактивный лейбл — приглушённо-светлый
     }
 
-    .mat-input-element {
+    .mat-mdc-input-element {
         color: #e8e6f0;              // текст шифровки — светлый
         caret-color: #ffd479;        // каретка — золотая
     }
 
-    .mat-form-field-underline {
-        height: 3px;
-        background-color: rgba(232, 230, 240, 0.35); // неактивная линия видна на тёмном
+    .mdc-line-ripple::before {
+        border-bottom: 3px solid rgba(232, 230, 240, 0.35); // неактивная линия видна на тёмном
     }
 
-    .mat-form-field-ripple {
-        background-color: #ffd479;   // фокус-полоса
+    .mdc-line-ripple::after {
+        border-bottom: 3px solid #ffd479;   // фокус-полоса — золотая
     }
 }
 
 // Фокус-цвета по стороне хода — слегка осветлены для тёмного фона
 .form-field-blue {
     &.mat-focused {
-        .mat-form-field-label {
+        .mat-mdc-floating-label {
             color: #7fb2e5;
         }
 
-        .mat-form-field-underline {
-            span {
-                background-color: #7fb2e5;
-            }
+        .mdc-line-ripple::after {
+            border-bottom-color: #7fb2e5;
         }
     }
 }
 
 .form-field-red {
     &.mat-focused {
-        .mat-form-field-label {
+        .mat-mdc-floating-label {
             color: #e58585;
         }
 
-        .mat-form-field-underline {
-            span {
-                background-color: #e58585;
-            }
+        .mdc-line-ripple::after {
+            border-bottom-color: #e58585;
         }
     }
 }

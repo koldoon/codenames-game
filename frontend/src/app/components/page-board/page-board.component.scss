@@ -37,7 +37,7 @@ mat-toolbar {
     color: #e8e6f0;
 
     // Кнопки тулбара на тёмном фоне: обычный текст светлый, CTA — золотой акцент
-    .mat-button {
+    .mat-mdc-button {
         color: #c9c6d9;
 
         &.mat-accent {
@@ -245,7 +245,7 @@ mat-toolbar {
         height: 48px;
         grid-column-gap: 0.3rem;
 
-        .mat-button {
+        .mat-mdc-button {
             font-size: 8px;
             padding: 0 0.45rem;
             min-width: unset;

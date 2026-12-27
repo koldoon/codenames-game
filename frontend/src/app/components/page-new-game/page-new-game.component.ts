@@ -1,6 +1,6 @@
 import { Location } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { MatLegacySnackBar as MatSnackBar } from '@angular/material/legacy-snack-bar';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { DictionaryDescription } from '../../../../../server/src/api/dictionary_description';
 import { AppRoutingNavigationService } from '../../app-routing-navigation.service';
 import { DictionariesService } from '../../services/dictionaries.service';
