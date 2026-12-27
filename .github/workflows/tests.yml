@@ -38,7 +38,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          # Angular 13 (webpack 5.76) — legacy-провайдер OpenSSL больше не нужен;
+          # Angular 22 (esbuild-тулчейн) — обходы OpenSSL не нужны;
           # karma-chrome-launcher берёт Chrome из раннера.
           # Версия паритетом с прод-рантаймом сервера (node:26-alpine).
           node-version: '26'
