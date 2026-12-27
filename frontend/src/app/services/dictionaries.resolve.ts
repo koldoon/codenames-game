@@ -16,7 +16,7 @@ export class DictionariesResolve implements Resolve<DictionaryDescription[]> {
         private snackBar: MatSnackBar) {
     }
 
-    resolve(route: ActivatedRouteSnapshot, state: RouterStateSnapshot) {
+    resolve(_route: ActivatedRouteSnapshot, _state: RouterStateSnapshot) {
         return this.dictionariesService.getDictionaries()
             .pipe(catchError(err => {
                 this.snackBar.open('Что-то пошло не так: Не получается создать игру', 'Тваю ж мать!');

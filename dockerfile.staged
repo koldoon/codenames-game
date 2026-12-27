@@ -1,6 +1,4 @@
 FROM node:26-alpine AS builder
-# webpack 4 (Angular 9) на Node ≥17 требует legacy-провайдер OpenSSL
-ENV NODE_OPTIONS=--openssl-legacy-provider
 
 ## Create reusable builder with dependencies
 WORKDIR /codenames-game

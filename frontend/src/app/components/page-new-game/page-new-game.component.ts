@@ -29,7 +29,7 @@ export class PageNewGameComponent implements OnInit {
     onDictionarySelect(index: number) {
         this.roomService.createRoom(index)
             .then(roomId => this.navigation.toRoomJoin(roomId))
-            .catch(reason => this.snackBar.open('Что-то пошло не так...', 'Тваю ж мать!', { duration: 5000 }));
+            .catch(() => this.snackBar.open('Что-то пошло не так...', 'Тваю ж мать!', { duration: 5000 }));
     }
 
     onBackClick() {
