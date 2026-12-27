@@ -52,3 +52,7 @@ Thumbs.db
 frontend/tools/character-gen/raw/
 frontend/tools/character-gen/keyed/
 frontend/tools/character-gen/*.log
+
+# frontend lock намеренно не отслеживается (CI ставит через npm install);
+# иначе ng update считает репозиторий «грязным» на каждом шаге
+frontend/package-lock.json
