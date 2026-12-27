@@ -13,9 +13,9 @@ jobs:
       run:
         working-directory: server
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           # Паритет с прод-рантаймом (node:26-alpine, см. dockerfile);
           # jest 29 / ts-jest 29 engines допускают Node 26.
@@ -34,9 +34,9 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           # Angular 9 (webpack 4) на Node ≥17 требует legacy-провайдера OpenSSL
           # (NODE_OPTIONS ниже); karma-chrome-launcher берёт Chrome из раннера.
