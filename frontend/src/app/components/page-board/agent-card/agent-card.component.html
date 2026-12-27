@@ -1,4 +1,6 @@
-<mat-card matRipple class="agent"
+<mat-card
+    matRipple
+    class="agent"
     [ngClass]="{
         'agent-uncovered': uncovered === true,
         'hover-effect': side == UNKNOWN && !uncoveringInProgress,
@@ -8,20 +10,33 @@
         'agent-red': side == RED,
         'agent-black': side == BLACK,
         'agent-neutral': side == NEUTRAL
-    }">
-
+    }"
+>
     <!-- Персонаж стороны: только когда сторона известна -->
-    <img class="agent-character" *ngIf="characterSrc"
-         [src]="characterSrc" [alt]="name" draggable="false">
+    @if (characterSrc) {
+    <img
+        class="agent-character"
+        [src]="characterSrc"
+        [alt]="name"
+        draggable="false"
+    />
+    }
 
     <!-- Рубашка карточки: сторона неизвестна -->
-    <img class="agent-back-emblem" *ngIf="!characterSrc"
-         src="assets/characters/card-back.png" alt="" draggable="false">
+    @if (!characterSrc) {
+    <img
+        class="agent-back-emblem"
+        src="assets/characters/card-back.png"
+        alt=""
+        draggable="false"
+    />
+    }
 
-    <div class="agent-name"
-         [class.show-name]="fontSize"
-         [style.font-size.px]="fontSize">
-
-        {{name}}
+    <div
+        class="agent-name"
+        [class.show-name]="fontSize"
+        [style.font-size.px]="fontSize"
+    >
+        {{ name }}
     </div>
 </mat-card>
