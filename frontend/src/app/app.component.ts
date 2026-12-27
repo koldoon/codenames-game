@@ -4,7 +4,8 @@ import { Component } from '@angular/core';
     selector: 'app-root',
     template: `
         <router-outlet></router-outlet>
-    `
+    `,
+    standalone: false
 })
 export class AppComponent {
 }

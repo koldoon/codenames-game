@@ -18,7 +18,8 @@ import { NewGameConfirmPopupComponent } from './new-game-confirm-popup/new-game-
     selector: 'app-page-board',
     templateUrl: './page-board.component.html',
     styleUrls: ['./page-board.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    standalone: false
 })
 export class PageBoardComponent implements OnInit, OnDestroy, AfterViewInit {
     constructor(
@@ -58,7 +59,11 @@ export class PageBoardComponent implements OnInit, OnDestroy, AfterViewInit {
     private knownLogLength = 0;
 
     toggleLog() {
-        this.logOpen ? this.closeLog() : this.openLog();
+        if (this.logOpen) {
+            this.closeLog();
+        } else {
+            this.openLog();
+        }
     }
 
     openLog() {

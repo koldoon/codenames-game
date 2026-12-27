@@ -9,7 +9,8 @@ import { AppRoutingNavigationService } from '../../app-routing-navigation.servic
 @Component({
     selector: 'app-page-join',
     templateUrl: './page-join.component.html',
-    styleUrls: ['./page-join.component.scss']
+    styleUrls: ['./page-join.component.scss'],
+    standalone: false
 })
 export class PageJoinComponent implements OnInit {
     constructor(

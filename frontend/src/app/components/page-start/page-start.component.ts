@@ -5,7 +5,8 @@ import { AppRoutingNavigationService } from '../../app-routing-navigation.servic
     selector: 'app-start',
     templateUrl: './page-start.component.html',
     styleUrls: ['./page-start.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    standalone: false
 })
 export class PageStartComponent {
     constructor(

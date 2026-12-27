@@ -9,7 +9,8 @@ import { RoomService } from '../../services/room.service';
 @Component({
     selector: 'app-page-dictionaries',
     templateUrl: './page-new-game.component.html',
-    styleUrls: ['./page-new-game.component.scss']
+    styleUrls: ['./page-new-game.component.scss'],
+    standalone: false
 })
 export class PageNewGameComponent implements OnInit {
     constructor(

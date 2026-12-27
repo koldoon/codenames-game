@@ -8,7 +8,8 @@ import { PlayerSide } from '../../../../../../../server/src/model/player_side';
     templateUrl: './spymaster-hint-input.component.html',
     styleUrls: ['./spymaster-hint-input.component.scss'],
     encapsulation: ViewEncapsulation.None,
-    changeDetection: ChangeDetectionStrategy.OnPush
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    standalone: false
 })
 export class SpymasterHintInputComponent {
     RED = Side.RED;

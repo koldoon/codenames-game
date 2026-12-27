@@ -5,7 +5,8 @@ import { ActivatedRoute } from '@angular/router';
     selector: 'app-page-error',
     templateUrl: './page-error.component.html',
     styleUrls: ['./page-error.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    standalone: false
 })
 export class PageErrorComponent implements OnInit {
     constructor(

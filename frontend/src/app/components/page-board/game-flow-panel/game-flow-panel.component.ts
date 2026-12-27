@@ -17,7 +17,8 @@ export interface LogItem {
     selector: 'app-game-flow-panel',
     templateUrl: './game-flow-panel.component.html',
     styleUrls: ['./game-flow-panel.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    standalone: false
 })
 export class GameFlowPanelComponent {
     constructor(
