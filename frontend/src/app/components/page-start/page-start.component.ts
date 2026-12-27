@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AppRoutingNavigationService } from '../../app-routing-navigation.service';
 
 @Component({
@@ -9,8 +9,7 @@ import { AppRoutingNavigationService } from '../../app-routing-navigation.servic
     standalone: false
 })
 export class PageStartComponent {
-    constructor(
-        private navigation: AppRoutingNavigationService) { }
+    private navigation = inject(AppRoutingNavigationService);
 
     onCreateGameClick() {
         this.navigation.toNewRoom();

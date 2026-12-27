@@ -1,3 +1,5 @@
+import { TestBed } from '@angular/core/testing';
+import { AppRoutingNavigationService } from '../../app-routing-navigation.service';
 import { PageStartComponent } from './page-start.component';
 
 /**
@@ -13,7 +15,12 @@ describe('PageStartComponent', () => {
             toNewRoom: jasmine.createSpy('toNewRoom'),
             toRules: jasmine.createSpy('toRules')
         };
-        component = new PageStartComponent(<any>navigation);
+        // inject()-зависимости резолвятся из контекста инъекции тестового
+        // модуля; шаблон не рендерится (уровень ручной/E2E проверки)
+        TestBed.configureTestingModule({
+            providers: [{ provide: AppRoutingNavigationService, useValue: navigation }]
+        });
+        component = TestBed.runInInjectionContext(() => new PageStartComponent());
     });
 
     it('onCreateGameClick — навигация к созданию комнаты', () => {

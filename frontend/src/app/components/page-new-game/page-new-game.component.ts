@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { DictionaryDescription } from '../../../../../server/src/api/dictionary_description';
 import { AppRoutingNavigationService } from '../../app-routing-navigation.service';
@@ -13,13 +13,11 @@ import { RoomService } from '../../services/room.service';
     standalone: false
 })
 export class PageNewGameComponent implements OnInit {
-    constructor(
-        private dictionariesService: DictionariesService,
-        private snackBar: MatSnackBar,
-        private navigation: AppRoutingNavigationService,
-        private location: Location,
-        private roomService: RoomService) {
-    }
+    private dictionariesService = inject(DictionariesService);
+    private snackBar = inject(MatSnackBar);
+    private navigation = inject(AppRoutingNavigationService);
+    private location = inject(Location);
+    private roomService = inject(RoomService);
 
     dictionaries: DictionaryDescription[] = [];
 

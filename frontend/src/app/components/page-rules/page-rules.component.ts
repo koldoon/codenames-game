@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 
 @Component({
     selector: 'app-page-rules',
@@ -8,10 +8,7 @@ import { Component } from '@angular/core';
     standalone: false
 })
 export class PageRulesComponent {
-
-    constructor(
-        private location: Location) {
-    }
+    private location = inject(Location);
 
     onBackClick() {
         this.location.back();

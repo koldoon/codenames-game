@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, inject } from '@angular/core';
 import { UntypedFormControl } from '@angular/forms';
 import { GameStatus } from '../../../../../../server/src/api/game_status';
 import { PlayerType } from '../../../../../../server/src/api/player_type';
@@ -21,10 +21,8 @@ export interface LogItem {
     standalone: false
 })
 export class GameFlowPanelComponent {
-    constructor(
-        private roomService: RoomService,
-        private cd: ChangeDetectorRef) {
-    }
+    private roomService = inject(RoomService);
+    private cd = inject(ChangeDetectorRef);
 
     game: GameStatus;
     log: LogItem[][] = [];

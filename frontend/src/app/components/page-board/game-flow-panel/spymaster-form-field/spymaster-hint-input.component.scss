@@ -14,28 +14,28 @@
     width: 100%;
 
     // контейнер прозрачный — просвечивает тёмная панель
-    --mdc-filled-text-field-container-color: transparent;
-    --mdc-filled-text-field-disabled-container-color: transparent;
+    --mat-form-field-filled-container-color: transparent;
+    --mat-form-field-filled-disabled-container-color: transparent;
 
     // лейбл: неактивный приглушённо-светлый, шрифт/размер как в пиксель-теме
-    --mdc-filled-text-field-label-text-color: #9aa0b4;
-    --mdc-filled-text-field-hover-label-text-color: #9aa0b4;
-    --mdc-filled-text-field-label-text-font: 'Play', sans-serif;
-    --mdc-filled-text-field-label-text-size: 15px;
+    --mat-form-field-filled-label-text-color: #9aa0b4;
+    --mat-form-field-filled-hover-label-text-color: #9aa0b4;
+    --mat-form-field-filled-label-text-font: 'Play', sans-serif;
+    --mat-form-field-filled-label-text-size: 15px;
 
     // ввод: светлый текст, placeholder приглушённый, каретка золотая
-    --mdc-filled-text-field-input-text-color: #e8e6f0;
-    --mdc-filled-text-field-input-text-placeholder-color: #9aa0b4;
-    --mdc-filled-text-field-caret-color: #ffd479;
+    --mat-form-field-filled-input-text-color: #e8e6f0;
+    --mat-form-field-filled-input-text-placeholder-color: #9aa0b4;
+    --mat-form-field-filled-caret-color: #ffd479;
 
     // линия (mdc-line-ripple): статичная приглушённо-светлая 3px, как в
     // legacy-теме; фокус-полоса золотая (переопределяется по стороне хода)
-    --mdc-filled-text-field-active-indicator-color: rgba(232, 230, 240, 0.35);
-    --mdc-filled-text-field-active-indicator-height: 3px;
-    --mdc-filled-text-field-hover-active-indicator-color: rgba(232, 230, 240, 0.35);
-    --mdc-filled-text-field-focus-active-indicator-color: #ffd479;
-    --mdc-filled-text-field-focus-active-indicator-height: 3px;
-    --mdc-filled-text-field-focus-label-text-color: #ffd479;
+    --mat-form-field-filled-active-indicator-color: rgba(232, 230, 240, 0.35);
+    --mat-form-field-filled-active-indicator-height: 3px;
+    --mat-form-field-filled-hover-active-indicator-color: rgba(232, 230, 240, 0.35);
+    --mat-form-field-filled-focus-active-indicator-color: #ffd479;
+    --mat-form-field-filled-focus-active-indicator-height: 3px;
+    --mat-form-field-filled-focus-label-text-color: #ffd479;
 
     // state-layer оверлей (hover/focus затемнение контейнера) — в legacy-
     // теме его не было, на тёмном фоне дал бы тёмное пятно
@@ -46,11 +46,11 @@
 // Фокус-цвета по стороне хода — слегка осветлены для тёмного фона
 // (класс стороны и .hint-input на одном элементе — специфичность (0,2,0))
 .hint-input.form-field-blue {
-    --mdc-filled-text-field-focus-label-text-color: #7fb2e5;
-    --mdc-filled-text-field-focus-active-indicator-color: #7fb2e5;
+    --mat-form-field-filled-focus-label-text-color: #7fb2e5;
+    --mat-form-field-filled-focus-active-indicator-color: #7fb2e5;
 }
 
 .hint-input.form-field-red {
-    --mdc-filled-text-field-focus-label-text-color: #e58585;
-    --mdc-filled-text-field-focus-active-indicator-color: #e58585;
+    --mat-form-field-filled-focus-label-text-color: #e58585;
+    --mat-form-field-filled-focus-active-indicator-color: #e58585;
 }

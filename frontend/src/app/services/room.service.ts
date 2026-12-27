@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { debounceTime, distinct, tap } from 'rxjs/operators';
@@ -43,6 +43,9 @@ import { AppRoutingNavigationService } from '../app-routing-navigation.service';
  */
 @Injectable()
 export class RoomService {
+    private navigation = inject(AppRoutingNavigationService);
+    private snackBar = inject(MatSnackBar);
+
     roomId: string;
     playerType: PlayerType;
     game = new BehaviorSubject<GameStatus | undefined>(undefined);
@@ -53,9 +56,7 @@ export class RoomService {
     private connected$ = new Subject<void>();
     private disconnected$ = new Subject<void>();
 
-    constructor(
-        private navigation: AppRoutingNavigationService,
-        private snackBar: MatSnackBar) {
+    constructor() {
 
         this.socket = this.createSocket();
 

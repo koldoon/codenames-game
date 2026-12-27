@@ -1,7 +1,16 @@
+import { Clipboard } from '@angular/cdk/clipboard';
+import { ChangeDetectorRef } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { ActivatedRoute } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 import { PlayerType } from '../../../../../server/src/api/player_type';
 import { GameStatus } from '../../../../../server/src/api/game_status';
 import { Side } from '../../../../../server/src/model/agent_side';
+import { AppRoutingNavigationService } from '../../app-routing-navigation.service';
+import { HttpLoadingStatusService } from '../../services/http-loading-status.service';
+import { RoomService } from '../../services/room.service';
 import { PageBoardComponent } from './page-board.component';
 
 /**
@@ -67,15 +76,21 @@ describe('PageBoardComponent', () => {
             startNewGame: jasmine.createSpy('startNewGame')
         };
 
-        component = new PageBoardComponent(
-            <any>{},            // httpLoadingStatusService (только шаблон)
-            <any>roomService,
-            <any>navigation,
-            <any>{ paramMap: paramMap$ },
-            <any>cd,
-            <any>snackBar,
-            <any>clipboard,
-            <any>dialog);
+        // inject()-зависимости резолвятся из контекста инъекции тестового
+        // модуля; шаблон не рендерится (уровень ручной/E2E проверки)
+        TestBed.configureTestingModule({
+            providers: [
+                { provide: HttpLoadingStatusService, useValue: {} },
+                { provide: RoomService, useValue: roomService },
+                { provide: AppRoutingNavigationService, useValue: navigation },
+                { provide: ActivatedRoute, useValue: { paramMap: paramMap$ } },
+                { provide: ChangeDetectorRef, useValue: cd },
+                { provide: MatSnackBar, useValue: snackBar },
+                { provide: Clipboard, useValue: clipboard },
+                { provide: MatDialog, useValue: dialog }
+            ]
+        });
+        component = TestBed.runInInjectionContext(() => new PageBoardComponent());
         return component;
     }
 

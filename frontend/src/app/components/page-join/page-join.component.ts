@@ -1,6 +1,6 @@
 import { Clipboard } from '@angular/cdk/clipboard';
 import { Location } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute } from '@angular/router';
 import { PlayerType } from '../../../../../server/src/api/player_type';
@@ -13,12 +13,11 @@ import { AppRoutingNavigationService } from '../../app-routing-navigation.servic
     standalone: false
 })
 export class PageJoinComponent implements OnInit {
-    constructor(
-        private navigation: AppRoutingNavigationService,
-        private activatedRoute: ActivatedRoute,
-        private snackBar: MatSnackBar,
-        private location: Location,
-        private clipboard: Clipboard) { }
+    private navigation = inject(AppRoutingNavigationService);
+    private activatedRoute = inject(ActivatedRoute);
+    private snackBar = inject(MatSnackBar);
+    private location = inject(Location);
+    private clipboard = inject(Clipboard);
 
     roomId = '';
 

@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
 import { throwError } from 'rxjs';
@@ -10,10 +10,8 @@ import { DictionariesService } from './dictionaries.service';
  */
 @Injectable()
 export class DictionariesResolve {
-    constructor(
-        private dictionariesService: DictionariesService,
-        private snackBar: MatSnackBar) {
-    }
+    private dictionariesService = inject(DictionariesService);
+    private snackBar = inject(MatSnackBar);
 
     resolve(_route: ActivatedRouteSnapshot, _state: RouterStateSnapshot) {
         return this.dictionariesService.getDictionaries()

@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { PlayerType } from '../../../server/src/api/player_type';
 
@@ -8,7 +8,7 @@ import { PlayerType } from '../../../server/src/api/player_type';
  */
 @Injectable()
 export class AppRoutingNavigationService {
-    constructor(private router: Router) {}
+    private router = inject(Router);
 
     toStart() {
         this.router.navigate(['start']);
