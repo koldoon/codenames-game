@@ -66,7 +66,7 @@
 | E5 | 🟡 `rxjs@6` | сервер и клиент | rxjs 7+ изменил операторы/webSocket API |
 | E6 | 🟡 `copy-node-modules@1.0.4` | — | нишевый пакет, мало поддерживаемый |
 | E7 | 🟡 Protractor | ~5.4.4 | deprecated (разработка прекращена) |
-| E8 | 🟡 14 dev-only advisories в тулчейне сервера (6 high / 7 moderate / 1 low): eslint 8 / jest 29 (brace-expansion, braces, micromatch, picomatch, browserslist, @babel/*, lodash, flatted, semver, ajv) и yargs/copy-node-modules | `server/package.json` + lock | прод-дерево чистое (0 advisory в `dist/server/node_modules`, проверено); чинится мажор-апгрейдом eslint/jest или заменой copy-node-modules |
+| E8 | ~~🟡 14 dev-only advisories в тулчейне сервера~~ **исправлено** (ветка `dev-deps-followup`, декабрь 2026): `npm update` в пределах диапазонов (lodash, brace-expansion, braces, flatted, picomatch, browserslist, @babel/core, ajv, micromatch, semver) + override `yargs-parser ^13.1.2` (yargs 12 + parser 13 проверены сборкой и smoke из dist); `npm audit` сервера — **0 vulnerabilities** | `server/package.json` + lock | тулчейн фронтенда (группа D) — открыт в рамках эпика Angular-мажора |
 
 ## 14.6. Потенциальные узкие места / масштабирование
 

@@ -35,7 +35,7 @@ cd frontend && npm start                         # ng serve + proxy → :4000 (�
 | server | `format` | `prettier --write "src/**/*.ts"` |
 | frontend | `start` | `ng serve --proxy-config ./proxy.conf.json` |
 | frontend | `build` | `ng build --prod` |
-| frontend | `test` / `test:ci` | karma 5 + jasmine (модульные тесты; см. [13](13-testing.md)) |
+| frontend | `test` / `test:ci` | karma 6 + jasmine (модульные тесты; см. [13](13-testing.md)) |
 | frontend | `lint` | `ng lint` (tslint + codelyzer; серверные файлы исключены — у сервера свой eslint) |
 | frontend | `e2e` | **нерабочая заготовка** (protractor без конфигов — осознанно не восстанавливается) |
 
@@ -174,10 +174,10 @@ Angular-стиль: файлы компонентов `*.component.ts`, серв
   останавливать сервер сигналом, а не `kill -9`, если хотите сохранить состояние.
 - **Клиентский socket.io приложения — под алиасом `socket.io-client-app`** (pin 4.5.4 —
   типы 4.6+ не парсятся TS 3.8 Angular 9; см. [14-technical-debt A7](14-technical-debt.md)).
-  **Не переименовывайте импорт обратно в `socket.io-client`**: socket.io-сервер karma 5
-  (v2.1.1, EIO=3) отдаёт браузеру клиентский бандл из верхнего `node_modules/socket.io-client`;
-  если там окажется клиент приложения 4.5.4 (EIO=4), браузеры karma не подключатся —
-  тесты упадут с «have not captured in 60000 ms». Подробно — [13-testing §13.3](13-testing.md).
+  **Не переименовывайте импорт обратно в `socket.io-client`**: верхнего
+  `node_modules/socket.io-client` больше нет (karma 6 на socket.io 4.x отдаёт браузеру
+  собственный клиентский бандл) — переименование ломает резолвинг модуля.
+  Подробно — [13-testing §13.3](13-testing.md).
 
 ## 12.6. Что трогать осторожно
 
