@@ -1,57 +1,56 @@
-// Цвета поля: светлая тема Material даёт .mat-mdc-form-field тёмный текст
-// (почти чёрный) — на тёмной панели нечитаем. Здесь всё переведено
-// на светлую палитру; компоненты-обёртки не используются (ViewEncapsulation.None),
-// селекторы scope'ятся классом .hint-input.
+// Цвета поля шифровки на тёмной панели.
 //
-// MDC (Material 17+): лейбл — .mat-mdc-floating-label, ввод — .mat-mdc-input-element,
-// линия/фокус-полоса рисуются mdc-line-ripple псевдоэлементами (::before — статичная
-// линия через border-bottom, ::after — активная полоса, включается классом
-// .mdc-line-ripple--active). Legacy-пары underline/ripple — это один MDC-элемент.
+// Material 17: appearance="legacy" удалён (валидны только fill/outline) —
+// поле рендерится MDC filled-обёрткой (mdc-text-field--filled) со светлой
+// темой по умолчанию: белёсый фон (#f5f5f5 = mix(on-surface, surface, 4%))
+// и почти чёрный текст — на тёмной панели нечитаемы. Всё переводим на
+// светлую палитру через CSS-токены MDC: они объявляются на хсте .hint-input
+// и наследуются, потребители (.mdc-text-field--filled ...) — runtime-стили
+// компонента form-field, поэтому переопределение выигрывает без гонок
+// специфичности. Компоненты-обёртки не используются (ViewEncapsulation.None),
+// селекторы scope'ятся классом .hint-input.
 .hint-input {
     display: block;
     width: 100%;
 
-    .mat-mdc-floating-label {
-        font-family: 'Play', sans-serif;
-        font-size: 15px;
-        color: #9aa0b4;              // неактивный лейбл — приглушённо-светлый
-    }
+    // контейнер прозрачный — просвечивает тёмная панель
+    --mdc-filled-text-field-container-color: transparent;
+    --mdc-filled-text-field-disabled-container-color: transparent;
 
-    .mat-mdc-input-element {
-        color: #e8e6f0;              // текст шифровки — светлый
-        caret-color: #ffd479;        // каретка — золотая
-    }
+    // лейбл: неактивный приглушённо-светлый, шрифт/размер как в пиксель-теме
+    --mdc-filled-text-field-label-text-color: #9aa0b4;
+    --mdc-filled-text-field-hover-label-text-color: #9aa0b4;
+    --mdc-filled-text-field-label-text-font: 'Play', sans-serif;
+    --mdc-filled-text-field-label-text-size: 15px;
 
-    .mdc-line-ripple::before {
-        border-bottom: 3px solid rgba(232, 230, 240, 0.35); // неактивная линия видна на тёмном
-    }
+    // ввод: светлый текст, placeholder приглушённый, каретка золотая
+    --mdc-filled-text-field-input-text-color: #e8e6f0;
+    --mdc-filled-text-field-input-text-placeholder-color: #9aa0b4;
+    --mdc-filled-text-field-caret-color: #ffd479;
 
-    .mdc-line-ripple::after {
-        border-bottom: 3px solid #ffd479;   // фокус-полоса — золотая
-    }
+    // линия (mdc-line-ripple): статичная приглушённо-светлая 3px, как в
+    // legacy-теме; фокус-полоса золотая (переопределяется по стороне хода)
+    --mdc-filled-text-field-active-indicator-color: rgba(232, 230, 240, 0.35);
+    --mdc-filled-text-field-active-indicator-height: 3px;
+    --mdc-filled-text-field-hover-active-indicator-color: rgba(232, 230, 240, 0.35);
+    --mdc-filled-text-field-focus-active-indicator-color: #ffd479;
+    --mdc-filled-text-field-focus-active-indicator-height: 3px;
+    --mdc-filled-text-field-focus-label-text-color: #ffd479;
+
+    // state-layer оверлей (hover/focus затемнение контейнера) — в legacy-
+    // теме его не было, на тёмном фоне дал бы тёмное пятно
+    --mat-form-field-hover-state-layer-opacity: 0;
+    --mat-form-field-focus-state-layer-opacity: 0;
 }
 
 // Фокус-цвета по стороне хода — слегка осветлены для тёмного фона
-.form-field-blue {
-    &.mat-focused {
-        .mat-mdc-floating-label {
-            color: #7fb2e5;
-        }
-
-        .mdc-line-ripple::after {
-            border-bottom-color: #7fb2e5;
-        }
-    }
+// (класс стороны и .hint-input на одном элементе — специфичность (0,2,0))
+.hint-input.form-field-blue {
+    --mdc-filled-text-field-focus-label-text-color: #7fb2e5;
+    --mdc-filled-text-field-focus-active-indicator-color: #7fb2e5;
 }
 
-.form-field-red {
-    &.mat-focused {
-        .mat-mdc-floating-label {
-            color: #e58585;
-        }
-
-        .mdc-line-ripple::after {
-            border-bottom-color: #e58585;
-        }
-    }
+.hint-input.form-field-red {
+    --mdc-filled-text-field-focus-label-text-color: #e58585;
+    --mdc-filled-text-field-focus-active-indicator-color: #e58585;
 }

@@ -193,23 +193,23 @@ a {
 // Типографика: пиксельные заголовки, читаемый пиксельный текст
 // ---------------------------------------------------------------------------
 
-.mat-typography {
+body.mat-typography {
     font-family: $font-body;
 }
 
-h1, h2, h3, h4, h5, h6,
-.mat-h1, .mat-h2, .mat-h3, .mat-h4, .mat-h5, .mat-h6,
-.mat-display-1, .mat-display-2, .mat-display-3, .mat-display-4 {
+body h1, body h2, body h3, body h4, body h5, body h6,
+body .mat-h1, body .mat-h2, body .mat-h3, body .mat-h4, body .mat-h5, body .mat-h6,
+body .mat-display-1, body .mat-display-2, body .mat-display-3, body .mat-display-4 {
     font-family: $font-pixel;
 }
 
-.mat-h3 {
+body .mat-h3 {
     font-size: 12px;
     line-height: 1.9;
     letter-spacing: 0.5px;
 }
 
-.mat-display-3 {
+body .mat-display-3 {
     font-size: 28px;
 }
 
@@ -229,7 +229,9 @@ p {
 // Панели (mat-card как «игровое окно»)
 // ---------------------------------------------------------------------------
 
-.mat-card {
+// MDC: у карточки классы .mat-mdc-card* (legacy .mat-card* в DOM нет);
+// префикс body поднимает специфичность (0,1,1) над runtime-инъекцией MDC (0,1,0)
+body .mat-mdc-card {
     background: #262b45;
     border: 3px solid #14121f;
     border-radius: 0;
@@ -238,26 +240,26 @@ p {
     margin-top: 0; // переопределяем дефолтный margin Material
 }
 
-.mat-card-title {
+body .mat-mdc-card-title {
     font-family: $font-pixel;
     font-size: 14px;
     line-height: 1.8;
     text-transform: uppercase;
 }
 
-.mat-card-subtitle {
+body .mat-mdc-card-subtitle {
     font-family: $font-body;
     font-size: 16px;
     color: #9aa0b4;
 }
 
-.mat-card-content,
-.mat-card-actions {
+body .mat-mdc-card-content,
+body .mat-mdc-card-actions {
     font-family: $font-body;
 }
 
-.mat-card .mat-mdc-button,
-.mat-card .mat-mdc-outlined-button {
+body .mat-mdc-card .mat-mdc-button,
+body .mat-mdc-card .mat-mdc-outlined-button {
     color: #e8e6f0;
 }
 
@@ -265,13 +267,13 @@ p {
 // Кнопки
 // ---------------------------------------------------------------------------
 
-.mat-mdc-button, .mat-mdc-raised-button, .mat-mdc-unelevated-button, .mat-mdc-outlined-button, .mat-mdc-icon-button {
+body .mat-mdc-button, body .mat-mdc-raised-button, body .mat-mdc-unelevated-button, body .mat-mdc-outlined-button, body .mat-mdc-icon-button {
     font-family: $font-pixel;
     border-radius: 0;
     text-transform: uppercase;
 }
 
-.mat-mdc-raised-button, .mat-mdc-unelevated-button {
+body .mat-mdc-raised-button, body .mat-mdc-unelevated-button {
     font-size: 10px;
     letter-spacing: 0.5px;
     box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
@@ -283,7 +285,7 @@ p {
     }
 }
 
-.mat-mdc-button {
+body .mat-mdc-button {
     font-size: 10px;
 }
 
@@ -301,7 +303,7 @@ mat-toolbar.mat-toolbar {
     font-family: $font-body;
 }
 
-.mat-mdc-snack-bar-container {
+body .mat-mdc-snack-bar-container {
     white-space: pre-wrap;
     background: #262b45;
     color: #e8e6f0;
@@ -313,12 +315,12 @@ mat-toolbar.mat-toolbar {
     line-height: 1.9;
 }
 
-.mat-mdc-snack-bar-action {
+body .mat-mdc-snack-bar-action {
     color: #ffd479;
     font-family: $font-pixel;
 }
 
-.mat-mdc-dialog-container {
+body .mat-mdc-dialog-container {
     background: #262b45;
     border: 3px solid #14121f;
     border-radius: 0;
@@ -327,12 +329,12 @@ mat-toolbar.mat-toolbar {
     font-family: $font-body;
 }
 
-.mat-mdc-dialog-title {
+body .mat-mdc-dialog-title {
     font-family: $font-pixel;
     font-size: 13px;
 }
 
-.mat-mdc-progress-bar {
+body .mat-mdc-progress-bar {
     border-radius: 0;
 
     .mdc-linear-progress__buffer-bar {
@@ -340,24 +342,24 @@ mat-toolbar.mat-toolbar {
     }
 }
 
-.mat-mdc-form-field {
+body .mat-mdc-form-field {
     font-family: $font-body;
 }
 
-.mat-mdc-floating-label,
-.mat-mdc-input-element {
+body .mat-mdc-floating-label,
+body .mat-mdc-input-element {
     font-family: $font-body;
 }
 
 // fix for min-width of matInput (it can not be less than 180px)
-.mat-mdc-form-field-infix {
+body .mat-mdc-form-field-infix {
     width: unset !important;
 }
 
 // material icons inside mat-icon-button vertical alignment fix
 // (MDC: обёртки .mat-button-wrapper больше нет — центрируем саму кнопку;
 //  display:flex добавлен явно, т.к. MDC icon-button его не гарантирует)
-.mat-mdc-icon-button {
+body .mat-mdc-icon-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -386,7 +388,7 @@ mat-toolbar.mat-toolbar {
         font-size: 16px;
     }
 
-    .mat-mdc-snack-bar-container {
+    body .mat-mdc-snack-bar-container {
         font-size: 9px;
         line-height: 1.8;
     }
