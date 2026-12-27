@@ -1,13 +1,16 @@
 {
   "root": true,
-  "ignorePatterns": ["node_modules/**", "dist/**"],
+  "ignorePatterns": [
+    "node_modules/**",
+    "dist/**",
+    "src/environments/environment.prod.ts"
+  ],
   "overrides": [
     {
       "files": ["*.ts"],
       "parser": "@typescript-eslint/parser",
       "parserOptions": {
-        "project": ["tsconfig.app.json", "tsconfig.spec.json"],
-        "createDefaultProgram": true
+        "project": ["tsconfig.app.json", "tsconfig.spec.json"]
       },
       "extends": [
         "plugin:@angular-eslint/recommended",
