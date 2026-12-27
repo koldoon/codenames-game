@@ -13,7 +13,7 @@
 | A4 | 🟡 `rooms.json` — единственный снимок, не атомарная запись, без расписания | `InMemoryRoomStore.saveAll/loadAll` | Повреждение при падении в момент записи; между снимками — до часа комнат. Presence игроков не сохраняется (reconnect = новая сессия) |
 | A5 | 🟡 Значения `GameEventKind` зашиты в клиентах и в `rooms.json` (события) | `model/game_log_item.ts` | Изменение enum-ов ломает совместимость без миграции. (Старый `MessageKind` удалён вместе с ws-протоколом) |
 | A6 | 🔴 **Источник прод-сборки утерян**: версия `39cc483-42`, образ `codenames:latest` от 2020-08-21; коммита `39cc483` нет в истории и на GitHub (API 422), source maps без `sourcesContent`. Ближайший источник — ветка `origin/mongodb-support` + малые отличия (`BUILD_NUMBER`, `global_errors_logger`, перенос `api/*` → `model/*`); Mongo/rooms-код в образе инертен — игра работает in-memory, как описано в документации | `docker inspect codenames` и осмотр кода контейнера на хосте `shark` (проверка 2026-12-25, детали — [11 §11.10](11-infrastructure-and-deployment.md)) | Прод нельзя воспроизвести точно; пересборка из master теряет малые отличия; для пропатчивания прода работать по скомпилированному коду контейнера. **С 2026-12-26 прод собран из ветки `rooms-socketio`** — источник актуален, пункт остаётся как история |
-| A7 | 🟠 Клиент socket.io приложения зажат на `4.5.4` (установлен под алиасом `socket.io-client-app`) | `frontend/package.json` | Последняя версия с d.ts, парсящимся TypeScript 3.8 (Angular 9). С 4.6 типы используют variadic tuple types (TS ≥ 4.0). Обновление клиента блокировано апгрейдом Angular/TS; протокол v4 совместим, риск минимальный. Алиас обязателен: верхнее имя `socket.io-client` в node_modules принадлежит клиентскому бандлу karma (socket.io 2.1.1) — см. [12-development-guide §12.5](12-development-guide.md) |
+| A7 | ~~🟠 Клиент socket.io приложения зажат на `4.5.4` (установлен под алиасом `socket.io-client-app`)~~ **исправлено** (эпик Angular 9→22, 2026-12-28): `^4.8.1` (установлен 4.8.4), импорт прямой `socket.io-client`; алиас и пин удалены; TS 6 парсит типы 4.8. Смоук-протокол 22/22 | `frontend/package.json`, `room.service.ts` | — |
 | A8 | 🟡 `skipLibCheck: true` в серверном tsconfig | `server/tsconfig.json` | Добавлен при переходе на socket.io (типы engine.io рассчитаны на свежий `@types/node`, чем 12). Скрывает ошибки типизации в `.d.ts` зависимостей |
 
 ## 14.2. Сломанные / нерабочие места (проверено)
@@ -23,9 +23,9 @@
 | B1 | ~~🔴 Тесты сервера не запускаются: `jest.config.js` требует `preset: 'ts-jest'`, но `ts-jest` удалён из devDependencies~~ **исправлено** (ветка `tests`): `ts-jest@^29` + `@types/jest@^29` установлены, `npm test` работает | `server/package.json`, `server/test/` | — |
 | B2 | 🔴 `docker-compose.yaml` нерабочий: context `.` + `dockerfile` с `ADD .` и `ENTRYPOINT node ./server/main.js` — пути не существуют в исходниках | `docker-compose.yaml`, `dockerfile` | использовать `dockerfile.staged` |
 | B3 | 🟠 `npm run docker` / `build-docker` падают: `docker build ... dist` ищет `dist/Dockerfile`, которого нет | корневой `package.json`, содержимое `dist/` | `docker build -f dockerfile -t codenames-game dist` после `npm run build` |
-| B4 | ~~🟠 Frontend-цели `test`/`e2e`/частично `lint` нерабочи~~ **исправлено, кроме e2e** (ветки `tests` + `lint-and-specs`): восстановлены `karma.conf.js`, `tsconfig.spec.json`, architect-цели `test` и `lint` в `angular.json` (из lint-таргета убран несуществующий `e2e/tsconfig.json`); `npm test` / `npm run test:ci` / `ng lint` работают. `e2e`/protractor не восстанавливались (осознанно) | `frontend/angular.json`, `frontend/karma.conf.js` | e2e — не восстанавливался |
+| B4 | ~~🟠 Frontend-цели `test`/`e2e`/частично `lint` нерабочи~~ **исправлено** (ветки `tests` + `lint-and-specs`): восстановлены `karma.conf.js`, `tsconfig.spec.json`, architect-цели `test` и `lint` в `angular.json`; `npm test` / `npm run test:ci` работают. Мёртвые e2e-наследия (protractor, @types/jasminewd2, jasmine-spec-reporter, ts-node, prettier, webpack-bundle-analyzer, скрипт `e2e`) удалены в эпике Angular 9→22 | `frontend/angular.json`, `frontend/karma.conf.js`, `frontend/package.json` | e2e — удалён (ручная проверка — [16 §16.9](16-rooms-and-socketio.md)) |
 | B5 | ~~🟡 `TEST_URL` в тестах по умолчанию `localhost:3000`, а сервер по умолчанию на 8095~~ **исправлено** (ветка `tests`): `game.test.ts` удалён; новые тесты поднимают сервер сами на эфемерном порту 127.0.0.1 | `server/test/helpers/test-app.ts` | — |
-| B6 | 🟡 Angular 9 (webpack 4) не собирается на Node ≥17 без `--openssl-legacy-provider` | версии в `frontend/package.json`; проверка на Node 24 и Node 26 | `NODE_OPTIONS=--openssl-legacy-provider` (зашит в `dockerfile.staged` и CI) |
+| B6 | ~~🟡 Angular 9 (webpack 4) не собирается на Node ≥17 без `--openssl-legacy-provider`~~ **исправлено** (эпик Angular 9→22): Angular 22 + esbuild-тулчейн собираются на Node 26 без обхода | `frontend/package.json`; проверка на Node 26 | — |
 
 ## 14.3. Дефекты кода (конкретные)
 
@@ -59,14 +59,17 @@
 
 | # | Что | Версия | Комментарий |
 |---|---|---|---|
-| E1 | 🔴 Angular 9 | 9.1.3 (2020) | давно EOL; обновления Angular 9→19 нетронуты (dependabot-ветки заброшены) |
+| E1 | ~~🔴 Angular 9~~ **исправлено** (эпик Angular 9→22, 2026-12-28): Angular ^22.3.4, Material/CDK ^22.3.5 (MDC), TS ~6.0.3, zone.js ~0.15.1; последовательный `ng update` по мажорам 9→10→…→22 | `frontend/package.json` | — |
 | E2 | ~~🟠 Node 12 в Docker-образах~~ **исправлено** (ветка `node-upgrade`, 2026-12-27): `node:26-alpine` (LTS «Lithium»), `engines: >=26` в `server/package.json`, CI на Node 26; проверено 46 тестами, 22/22 smoke, персистентностью и graceful-остановкой | `dockerfile`, `dockerfile.staged`, `.github/workflows/tests.yml` | — |
-| E3 | 🟠 tslint | ~6.1.2 | Angular официально рекомендовал переход на ESLint ещё в v9; `ng lint` использует tslint-билдер |
+| E3 | ~~🟠 tslint~~ **исправлено** (шаг 12→13 эпика): ESLint 8.57 + @angular-eslint 21 + @typescript-eslint 8, конфиг `.eslintrc.json`, скрипт `lint` = `eslint src`; tslint.json удалён | `frontend/.eslintrc.json` | — |
 | E4 | 🟠 express 4 / helmet 3 | express ^4.22.3 (последняя 4.x) / helmet ^3.22.0 | мажорно устарели (express 5, helmet 7+); миграция нетривиальна (helmet API менялся). ws 7 удалён при переходе на socket.io 4 (актуален) |
 | E5 | 🟡 `rxjs@6` | сервер и клиент | rxjs 7+ изменил операторы/webSocket API |
 | E6 | 🟡 `copy-node-modules@1.0.4` | — | нишевый пакет, мало поддерживаемый |
-| E7 | 🟡 Protractor | ~5.4.4 | deprecated (разработка прекращена) |
+| E7 | ~~🟡 Protractor~~ **исправлено** (эпик Angular 9→22): удалён вместе с мёртвыми e2e-наследиями (см. B4) | `frontend/package.json` | — |
 | E8 | 🟡 14 dev-only advisories в тулчейне сервера (6 high / 7 moderate / 1 low): eslint 8 / jest 29 (brace-expansion, braces, micromatch, picomatch, browserslist, @babel/*, lodash, flatted, semver, ajv) и yargs/copy-node-modules | `server/package.json` + lock | прод-дерево чистое (0 advisory в `dist/server/node_modules`, проверено); чинится мажор-апгрейдом eslint/jest или заменой copy-node-modules |
+| E9 | 🟡 ESLint-стек отстаёт на мажор от Angular: @angular-eslint 21.4.0 при Angular 22; @angular-eslint 22.x требует eslint 9 (flat config, eslintrc удалён) | `frontend/package.json`, `.eslintrc.json` | Работает (eslint 8.57 поддерживается peer-зависимостью 21.x). Миграция на eslint 9 + flat config — отдельный эпик |
+| E10 | 🟡 `strict: false` явно выключен в `frontend/tsconfig.json`; TS 6.0 включил strict-проверки по умолчанию | `frontend/tsconfig.json` | Кодовая база Angular 9-эпохи не strict-safe (свойства инициализируются в lifecycle-хуках, `any`-моки). Миграция на strict — отдельный эпик; `strictTemplates` не включался и до апгрейда |
+| E11 | 🟡 Архитектура NgModule: у всех компонентов `standalone: false` (правило `@angular-eslint/prefer-standalone` выключено); билдеры legacy `@angular-devkit/build-angular:browser` и `:karma` (опциональные миграции `use-application-builder` / `migrate-karma-to-vitest` не выполнялись) | `frontend/src/**/*.ts`, `frontend/angular.json` | Осознанное отложение ради минимального риска эпика; миграция на standalone + application builder + vitest — отдельный эпик |
 
 ## 14.6. Потенциальные узкие места / масштабирование
 
@@ -102,7 +105,8 @@
 6. **Роль `uncovered` у Regular не передаётся в `GameStatus`** (поле отсутствует), а в push
    `game:event` вычисляется как `playerType === Spymaster` — при добавлении третьего
    представления легко рассинхронизировать.
-7. **Клиент socket.io приложения pinned на `4.5.4` под алиасом `socket.io-client-app`**
-   (см. A7): `^4.x` сломает сборку (типы 4.6+ не парсятся TypeScript 3.8 Angular 9),
-   а переименование импорта в `socket.io-client` сломает тесты karma (клиент EIO=4
-   против сервера EIO=3) — см. [13-testing §13.3](13-testing.md).
+7. ~~**Клиент socket.io приложения pinned на `4.5.4` под алиасом
+   `socket.io-client-app`**~~ — пин и алиас удалены в эпике Angular 9→22 (см. A7):
+   импорт прямой `socket.io-client` ^4.8.1; karma 6.4 отдаёт собственный клиент
+   socket.io 4.x, верхний `socket.io-client` 4.8.4 (EIO=4) ему не мешает
+   (проверено 49/49 + смоук 22/22).

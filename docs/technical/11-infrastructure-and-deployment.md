@@ -29,7 +29,7 @@
 ```bash
 npm install        # корневой скрипт: cd server && npm install && cd ../frontend && npm install
 npm run build      # server: rimraf dist/{server,data} → tsc → copy-node-modules → cp data → version
-                   # frontend: ng build --prod → dist/frontend
+                   # frontend: ng build --configuration production → dist/frontend
 ```
 
 Результат — самодостаточный `dist/`:
@@ -47,10 +47,9 @@ dist/
   «Lithium»** (`node:26-alpine`, `server/package.json` `engines: >=26`);
   **проверено запуском на Node 26.15.1**: 46 юнит-тестов, 22/22 smoke-протокола
   (host + docker-образ), SIGTERM-персистентность, graceful `docker stop`;
-- Angular 9 (webpack 4): на Node ≥ 17 сборка без обхода падает с
-  `error:0308010C:digital envelope routines::unsupported` (OpenSSL 3, md4).
-  **Проверено на Node 24 и Node 26** (2026-12-27): сборка успешна с
-  `NODE_OPTIONS=--openssl-legacy-provider npx ng build --prod`.
+- Angular 9 (webpack 4) на Node ≥ 17 падал без обхода `--openssl-legacy-provider`
+  (OpenSSL 3, md4) — **историческая справка**: с эпика Angular 9→22 (2026-12-28)
+  тулчейн esbuild-шный, сборка на Node 26 идёт без обхода (проверено).
 
 ## 11.4. Запуск
 
@@ -91,9 +90,8 @@ docker run -p 8095:8095 codenames-game
 docker run -p 8095:8095 -v $(pwd)/data-volume:/svc/codenames/data codenames-game
 ```
 
-`dockerfile.staged` — multi-stage: builder (`node:26-alpine` +
-`NODE_OPTIONS=--openssl-legacy-provider`, npm install в обоих проектах,
-`npm run build`) → рантайм (`node:26-alpine`, копируется только `dist/`,
+`dockerfile.staged` — multi-stage: builder (`node:26-alpine`,
+npm install в обоих проектах, `npm run build`) → рантайм (`node:26-alpine`, копируется только `dist/`,
 `VOLUME /svc/codenames/data`, `ENTRYPOINT node ./server/main.js`, `EXPOSE 8095`).
 ⚠ В живом флоу выкладки не используется; staged-сборка внутри Docker не верифицировалась.
 
@@ -256,8 +254,8 @@ docker run -p 8095:8095 -v $(pwd)/data-volume:/svc/codenames/data codenames-game
 запушена в origin). Фактическая процедура выкладки:
 
 1. **Сборка артефактов локально**: `npm run build` (server: tsc +
-   `copy-node-modules` → `dist/server/node_modules`; frontend: `ng build --prod` —
-   на Node ≥ 17 с `NODE_OPTIONS=--openssl-legacy-provider`).
+   `copy-node-modules` → `dist/server/node_modules`; frontend:
+   `ng build --configuration production`).
    `dist/` самодостаточен (≈26 МБ), поэтому образ собирается простым root-`dockerfile`
    с контекстом `dist/`: `docker build -f dockerfile -t codenames:latest dist`
    (базовый образ — `node:26-alpine`).

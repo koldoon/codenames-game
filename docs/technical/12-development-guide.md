@@ -2,9 +2,9 @@
 
 ## 12.1. Предусловия
 
-- Node.js: **прод и CI — Node 26** (`node:26-alpine`); Angular 9 (webpack 4) на
-  Node ≥ 17 собирается только с `NODE_OPTIONS=--openssl-legacy-provider` (проверено
-  на Node 24 и Node 26); серверные тесты/сборка на Node 26 — проверено.
+- Node.js: **прод и CI — Node 26** (`node:26-alpine`); Angular 22 и серверные
+  тесты/сборка на Node 26 — проверено (обход `--openssl-legacy-provider`,
+  который требовался для webpack 4 эпохи Angular 9, больше не нужен).
 - npm (lock-файлы есть для server/; корневой и frontend lock'ов фактически нет —
   `frontend/package-lock.json` удалён в рабочем дереве, корневой пустой).
 - Тесты сервера: `ts-jest@^29` + `jest@^29` установлены, запуск — `npm test` из `server/`
@@ -34,10 +34,9 @@ cd frontend && npm start                         # ng serve + proxy → :4000 (�
 | server | `test` / `test:watch` / `test:record` | jest (юнит + golden-протокол); `test:record` перезаписывает эталон протокола |
 | server | `format` | `prettier --write "src/**/*.ts"` |
 | frontend | `start` | `ng serve --proxy-config ./proxy.conf.json` |
-| frontend | `build` | `ng build --prod` |
-| frontend | `test` / `test:ci` | karma 5 + jasmine (модульные тесты; см. [13](13-testing.md)) |
-| frontend | `lint` | `ng lint` (tslint + codelyzer; серверные файлы исключены — у сервера свой eslint) |
-| frontend | `e2e` | **нерабочая заготовка** (protractor без конфигов — осознанно не восстанавливается) |
+| frontend | `build` | `ng build --configuration production` |
+| frontend | `test` / `test:ci` | karma 6.4 + jasmine 3.5 (модульные тесты; см. [13](13-testing.md)) |
+| frontend | `lint` | `eslint src` (@angular-eslint 21 + @typescript-eslint 8; конфиг `.eslintrc.json`; серверные файлы исключены — у сервера свой eslint) |
 
 ## 12.3. Соглашения кода
 
@@ -70,7 +69,8 @@ Angular-стиль: файлы компонентов `*.component.ts`, серв
 - Маршруты форматировать только через `AppRoutingNavigationService`.
 - Типы контрактов импортировать из `server/src/**` (относительный путь) — **не дублировать**
   интерфейсы на фронте.
-- Линт — tslint (deprecated для Angular 9; миграция на eslint не сделана).
+- Линт — ESLint 8.57 + @angular-eslint 21 (eslintrc-конфиг `.eslintrc.json`;
+  миграция на eslint 9 / flat config отложена — см. [14-technical-debt](14-technical-debt.md)).
 
 ## 12.4. Рецепты (как добавить типичную функциональность)
 
@@ -147,8 +147,8 @@ Angular-стиль: файлы компонентов `*.component.ts`, серв
 - Как менять палитру: hex-значения лежат в `styles.scss` (комментарий-шпаргалка) и
   дублируются в компонентных SCSS (agent-card, page-board, game-flow-panel, log-item,
   page-join, page-new-game) — менять согласованно.
-- Сборка на Node ≥ 17: `NODE_OPTIONS=--openssl-legacy-provider npx ng build --prod`
-  (проверено на Node 24 и Node 26 — как в Docker/CI).
+- Сборка на Node 26: `npm run build` = `ng build --configuration production`
+  (проверено на Node 26 — как в Docker/CI).
 
 ## 12.5. Грабли (главные источники боли)
 
@@ -172,12 +172,11 @@ Angular-стиль: файлы компонентов `*.component.ts`, серв
   `npm run test:record`.
 - **`rooms.json` пишется только при SIGINT/SIGTERM** — при отладке не забудьте
   останавливать сервер сигналом, а не `kill -9`, если хотите сохранить состояние.
-- **Клиентский socket.io приложения — под алиасом `socket.io-client-app`** (pin 4.5.4 —
-  типы 4.6+ не парсятся TS 3.8 Angular 9; см. [14-technical-debt A7](14-technical-debt.md)).
-  **Не переименовывайте импорт обратно в `socket.io-client`**: socket.io-сервер karma 5
-  (v2.1.1, EIO=3) отдаёт браузеру клиентский бандл из верхнего `node_modules/socket.io-client`;
-  если там окажется клиент приложения 4.5.4 (EIO=4), браузеры karma не подключатся —
-  тесты упадут с «have not captured in 60000 ms». Подробно — [13-testing §13.3](13-testing.md).
+- **Клиентский socket.io приложения — прямая зависимость `socket.io-client` ^4.8.1**
+  (установлен 4.8.4; алиас `socket.io-client-app` и пин 4.5.4 эпохи Angular 9 убраны —
+  TS 6 парсит типы 4.8; см. [14-technical-debt](14-technical-debt.md)). Конфликта с
+  клиентским бандлом karma больше нет: karma 6.4 отдаёт свой клиент socket.io 4.x,
+  верхний `node_modules/socket.io-client` (EIO=4) ему не мешает (проверено: 49/49).
 
 ## 12.6. Что трогать осторожно
 

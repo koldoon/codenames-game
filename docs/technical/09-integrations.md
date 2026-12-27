@@ -29,8 +29,8 @@ Ubuntu Condensed с `@font-face` в `ubuntu-condensed.css`. **Ни один SCSS
 При `npm install` тянутся публичные пакеты из npm (см. версии в [01-overview.md](01-overview.md)).
 Значимые для рантайма сервера: `express`, `socket.io`, `helmet`, `compression`,
 `http-errors`, `js-yaml`, `colors`, `dateformat`, `bytes`, `pretty-ms`, `on-finished`,
-`shuffle-array`, `rxjs`. На клиенте: Angular 9 + Material 9 + `zone.js` + `rxjs` + `tslib` +
-`socket.io-client-app` (алиас `socket.io-client`, pin 4.5.4).
+`shuffle-array`, `rxjs`. На клиенте: Angular 22 + Material 22 (MDC) + `zone.js` + `rxjs` + `tslib` +
+`socket.io-client` ^4.8.
 
 Пакет `gsap` (frontend) был объявлен, но не импортировался — удалён из зависимостей
 (декабрь 2026).
