@@ -43,6 +43,17 @@
     --mat-form-field-focus-state-layer-opacity: 0;
 }
 
+// MDC filled-обёртка несёт внутренние паддинги (0 16px) и отступ лейбла
+// (left: 16px); в legacy-теме wrapper горизонтальных полей не имел — поле
+// вставало в левый край колонки (вровень с заголовком и кнопкой)
+.hint-input .mat-mdc-text-field-wrapper {
+    padding: 0;
+}
+
+.hint-input.mat-mdc-form-field .mdc-floating-label {
+    left: 0;
+}
+
 // Фокус-цвета по стороне хода — слегка осветлены для тёмного фона
 // (класс стороны и .hint-input на одном элементе — специфичность (0,2,0))
 .hint-input.form-field-blue {
