@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { UntypedFormControl } from '@angular/forms';
 import { GameStatus } from '../../../../../../server/src/api/game_status';
 import { PlayerType } from '../../../../../../server/src/api/player_type';
 import { Side } from '../../../../../../server/src/model/agent_side';
@@ -28,7 +28,7 @@ export class GameFlowPanelComponent {
     game: GameStatus;
     log: LogItem[][] = [];
     nextHintSide: PlayerSide = Side.RED;
-    messageControl = new FormControl('');
+    messageControl = new UntypedFormControl('');
 
     RED = Side.RED;
     BLUE = Side.BLUE;
